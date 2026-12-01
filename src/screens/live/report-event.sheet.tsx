@@ -20,26 +20,29 @@ const ReportEventSheet = ({
   eventName: string;
   onClose: () => void;
 }) => {
-  const [reason, setReason] = useState<string | null>(null);
+  // Several can be true at once: a scam with a wrong ticket link, say.
+  const [reasons, setReasons] = useState<string[]>([]);
+  const toggle = (value: string) =>
+    setReasons((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]));
   const [details, setDetails] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (visible) {
-      setReason(null);
+      setReasons([]);
       setDetails("");
     }
   }, [visible]);
 
-  const needsDetails = reason === "other";
-  const canSend = !!reason && (!needsDetails || !!details.trim()) && !sending;
+  const needsDetails = reasons.includes("other");
+  const canSend = reasons.length > 0 && (!needsDetails || !!details.trim()) && !sending;
 
   const send = async () => {
-    if (!canSend || !reason) return;
+    if (!canSend) return;
     setSending(true);
     try {
       await reportEvent(eventId, {
-        reason,
+        reasons,
         details: details.trim() || undefined
       });
       onSuccess("Thanks, we've got your report. A moderator will look into it.");
@@ -65,18 +68,18 @@ const ReportEventSheet = ({
           Report "{eventName}"
         </TextComponent>
         <TextComponent className="mt-1 text-sm text-zinc-500">
-          Tell us what's wrong. The organiser won't see who sent it.
+          Pick everything that's wrong. The organiser won't see who sent it.
         </TextComponent>
         <ScrollView className="mt-4" keyboardShouldPersistTaps="handled">
           <View className="gap-2">
             {REPORT_REASONS.map((option) => {
-              const isSelected = reason === option.value;
+              const isSelected = reasons.includes(option.value);
               return (
                 <Pressable
                   key={option.value}
-                  accessibilityRole="radio"
+                  accessibilityRole="checkbox"
                   accessibilityState={{ checked: isSelected }}
-                  onPress={() => setReason(option.value)}
+                  onPress={() => toggle(option.value)}
                   className={
                     isSelected
                       ? "rounded-xl border border-red-300 bg-red-50 px-4 py-3"

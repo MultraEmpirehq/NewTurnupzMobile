@@ -111,6 +111,25 @@ export const formatEventTime = (
 ) => `${formatEventDay(value, timezone)}, ${formatEventClock(value, timezone)}`;
 
 /**
+ * The same moment on the phone's own clock, "4:00 AM your time" (with the day
+ * when that differs), for someone not in the event's zone. Null when the
+ * phone shows the same time as the venue.
+ */
+export const yourTime = (timezone?: string | null, at?: Date | string | null) => {
+  const zone = zoneOf(timezone);
+  const mine = viewerZone();
+  const when = at ? new Date(at) : null;
+  if (!mine || zone === mine || !when || Number.isNaN(when.getTime())) return null;
+  const there = wallClock(when, zone);
+  const here = wallClock(when, mine);
+  if (there.day === here.day && there.hour === here.hour && there.minute === here.minute) return null;
+  const clock = formatEventClock(when, mine);
+  return there.day === here.day
+    ? `${clock} your time`
+    : `${WEEKDAYS[here.weekday]} ${here.day} ${MONTHS[here.month]}, ${clock} your time`;
+};
+
+/**
  * For a phone whose clock differs from the venue's: "Lagos time · 8:00 PM your
  * time" (with the day when that differs too), so someone abroad knows when it
  * starts for them. Null when the phone shows the same time as the venue.

@@ -9,6 +9,7 @@ import { BRAND } from "@/shared/utils/brand-colors";
 import { PostActions } from "@/screens/profile/post-social";
 import { EventPill, PostPhotoFrame, PostViewerHeader } from "@/screens/profile/post-parts";
 import { TCircle, taggedLine, useProfilePosts } from "@/screens/profile/posts-api";
+import ReportPostSheet from "@/screens/profile/report-post.sheet";
 
 /**
  * Someone's recent posts, opened from their circle on Home: full screen, one
@@ -40,6 +41,7 @@ const PersonPostsViewer = ({
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [person?.id]);
   const page = pages[Math.min(index, Math.max(0, pages.length - 1))];
+  const [reporting, setReporting] = useState<string | null>(null);
   const next = () => (index < pages.length - 1 ? setIndex(index + 1) : onClose());
   const back = () => setIndex(Math.max(0, index - 1));
 
@@ -66,6 +68,7 @@ const PersonPostsViewer = ({
                   }
                 : undefined
             }
+            onMore={page && !page.post.mine ? () => setReporting(page.post.id) : undefined}
             onClose={onClose}
           />
         )}
@@ -108,6 +111,7 @@ const PersonPostsViewer = ({
           </>
         )}
       </View>
+      <ReportPostSheet postId={reporting} onClose={() => setReporting(null)} />
     </SafeModal>
   );
 };
