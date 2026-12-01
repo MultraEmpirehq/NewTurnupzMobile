@@ -10,6 +10,7 @@ import { BRAND } from "@/shared/utils/brand-colors";
 import { formatEventClock, formatEventDay } from "@/shared/utils/event-time";
 import LiveTicketQr from "./live-ticket-qr";
 import { useNamePass, useOpenPass } from "./live-api";
+import { passLabel } from "@/shared/utils/pass-label";
 
 const INK = "#0b1d2a";
 
@@ -65,7 +66,7 @@ const PassSheet = ({
                   className="text-xs font-bold uppercase text-white"
                   style={{ letterSpacing: 2 }}
                 >
-                  {pass.passName} pass
+                  {passLabel(pass.passName)}
                 </TextComponent>
                 <TextComponent className="mt-1 text-xl font-extrabold text-white">
                   {pass.event.name}

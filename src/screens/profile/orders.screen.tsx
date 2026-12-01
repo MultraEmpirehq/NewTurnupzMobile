@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
 import RefundTracker from "./refund-tracker";
+import RefundChoice from "./refund-choice";
 import { useQueryClient } from "@tanstack/react-query";
 import { postData } from "@/api";
 import { constructErrorMessage } from "@/api/functions";
@@ -408,10 +409,12 @@ const OrderReceipt = ({ order }: { order: TMyOrder }) => {
                   {refund.kind === "event_cancelled" ? " · event cancelled" : ""}
                 </TextComponent>
                 <RefundTracker refund={refund} />
+                <RefundChoice refund={refund} />
                 <View className="gap-1">
                   {[
-                    refund.toCard.amount > 0 && ["To your card", refund.toCard.formatted?.withCurrency],
+                    refund.toCard.amount > 0 && [refund.choiceUntil ? "Card refund due" : "To your card", refund.toCard.formatted?.withCurrency],
                     refund.asCredit.amount > 0 && ["As Turnupz Credit", refund.asCredit.formatted?.withCurrency],
+                    ...(refund.tax ?? []).map((tax) => [`Includes ${tax.label}`, tax.amount.formatted?.withCurrency]),
                     !!refund.feeKept?.amount && ["Booking fee, not refunded", refund.feeKept.formatted?.withCurrency],
                     !!refund.reason && ["Reason", refund.reason]
                   ]

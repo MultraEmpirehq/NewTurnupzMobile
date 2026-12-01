@@ -306,8 +306,6 @@ export type TLivePerformer = TLivePerformerSummary & {
   bio?: string | null;
   countryCode?: string | null;
   country?: string | null;
-  instagram?: string | null;
-  twitter?: string | null;
   website?: string | null;
   upcomingEventsCount: number;
   /** Position on a chart, when it came from one. */
@@ -595,6 +593,11 @@ export const recordEventView = (eventId: string) => {
   void postData(`/event/${eventId}/view`, {}).catch(() => undefined);
 };
 
+/** Counts someone leaving for the event's outside ticket site. Never throws. */
+export const recordTicketLinkClick = (eventId: string) => {
+  void postData(`/event/${eventId}/view`, { page: "link" }).catch(() => undefined);
+};
+
 /** Counts the ticket page being opened, for the sales funnel. Never throws. */
 export const recordTicketPageView = (eventId: string) => {
   void postData(`/event/${eventId}/view`, { page: "tickets" }).catch(() => undefined);
@@ -803,6 +806,16 @@ export type TLiveChat = {
   request?: "incoming" | "outgoing" | null;
 };
 
+/** One of your posts the Turnupz team is writing to you about. */
+export type TSharedPost = {
+  id: string;
+  caption: string | null;
+  image: string | null;
+  isVideo: boolean;
+  createdAt: string;
+  removed: boolean;
+};
+
 export type TSharedEvent = {
   id: string;
   name: string;
@@ -825,7 +838,7 @@ export type TLiveChatMessage = {
   attachmentDetails?: { url?: string | null } | null;
   body?: string | null;
   href?: string | null;
-  metadata?: { sharedEvent?: TSharedEvent } | null;
+  metadata?: { sharedEvent?: TSharedEvent; sharedPost?: TSharedPost } | null;
   /** Each emoji, how many reacted, and whether you did. */
   reactions?: { reaction: string; count: number; mine?: boolean }[];
   createdAt: string;
@@ -1156,7 +1169,14 @@ export type TMyOrder = {
   taxIncluded?: boolean;
   payment?: { card: TPrice | null; cardLabel: string | null; credit: TPrice | null };
   refunds?: {
+    id?: string;
     status: string;
+    /** Set while they can take the card part as Turnupz Credit instead. */
+    choiceUntil?: string | null;
+    choice?: string | null;
+    tookAsCredit?: TPrice;
+    /** The tax included in what came back. */
+    tax?: { label: string; amount: TPrice }[];
     kind?: string;
     reason?: string | null;
     feeKept?: TPrice;
