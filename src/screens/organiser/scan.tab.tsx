@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ListSheet from "@/shared/components/modals/list-sheet";
 import { ActivityIndicator, Pressable, ScrollView, TextInput, Vibration, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useQueryClient } from "@tanstack/react-query";
@@ -37,6 +38,13 @@ const isTonight = (event: TScanEvent, now = Date.now()) => {
   return start - now < 24 * 60 * 60 * 1000 && end > now;
 };
 
+/** The door's own answer when the API gives it; a close guess otherwise. */
+const statusOf = (event: TScanEvent) => event.scanning ?? (isTonight(event) ? "open" : "later");
+const RANK = { open: 0, later: 1, over: 2 } as const;
+const GROUP = { open: "Scanning now", later: "Later", over: "Just ended" } as const;
+/** Chips before "All": a long list goes in a searchable sheet instead. */
+const CHIPS = 4;
+
 /**
  * The door: pick the event (tonight's first), then point the camera at tickets.
  * The API checks every scan, so a ticket can't get in twice, even with several
@@ -46,15 +54,22 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
   const active = useScreenActive();
   const queryClient = useQueryClient();
   const [permission, requestPermission] = useCameraPermissions();
+  // Open for scanning first, then by date.
   const sorted = useMemo(
-    () => [...events].sort((a, b) => +new Date(a.date) - +new Date(b.date)),
+    () =>
+      [...events].sort(
+        (a, b) => RANK[statusOf(a)] - RANK[statusOf(b)] || +new Date(a.date) - +new Date(b.date)
+      ),
     [events]
   );
+  const [picking, setPicking] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(initialEventId ?? null);
   useEffect(() => {
     if (initialEventId) setChosenId(initialEventId);
   }, [initialEventId]);
-  const event = sorted.find((item) => item.id === chosenId) ?? sorted.find((item) => isTonight(item)) ?? sorted[0] ?? null;
+  const event = sorted.find((item) => item.id === chosenId) ?? sorted[0] ?? null;
+  // The first few, and the chosen one if it's further down.
+  const chips = sorted.filter((item, index) => index < CHIPS || item.id === event?.id);
   const { data: summary } = useScanSummary(event);
   const [chosenDayId, setChosenDayId] = useState<string | null>(null);
   const dayId = summary?.days.length
@@ -157,7 +172,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
     <ScrollView className="flex-1" style={{ backgroundColor: NIGHT }} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
       {/* Which event, and which day of a multi-day one. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 14 }}>
-        {sorted.map((item) => {
+        {chips.map((item) => {
           const on = item.id === event?.id;
           return (
             <Pressable
@@ -169,13 +184,58 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
               style={{ backgroundColor: on ? BRAND.blue : "rgba(255,255,255,0.1)" }}
             >
               <TextComponent numberOfLines={1} className="max-w-[220px] text-xs font-bold text-white">
-                {isTonight(item) ? "● " : ""}
+                {statusOf(item) === "open" ? "● " : ""}
                 {item.name}
               </TextComponent>
             </Pressable>
           );
         })}
+        {sorted.length > chips.length && (
+          <Pressable
+            onPress={() => setPicking(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`All ${sorted.length} events`}
+            className="rounded-full border px-3.5 py-2"
+            style={{ borderColor: "rgba(255,255,255,0.3)" }}
+          >
+            <TextComponent className="text-xs font-bold text-white">All {sorted.length}</TextComponent>
+          </Pressable>
+        )}
       </ScrollView>
+      <ListSheet
+        title="Scan for"
+        selectedKey={event?.id}
+        items={
+          picking
+            ? sorted.map((item) => {
+                const status = statusOf(item);
+                return {
+                  key: item.id,
+                  label: item.name,
+                  detail: [
+                    `${formatEventDay(item.date, item.timezone, { withYear: false })} · ${formatEventClock(item.date, item.timezone)}`,
+                    item.place,
+                    item.via === "door" ? "Door access" : item.via === "team" ? "Your team" : null
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  group: GROUP[status],
+                  badge:
+                    status === "open"
+                      ? "Scanning now"
+                      : status === "later" && item.opensAt
+                        ? `Opens ${formatEventDay(item.opensAt, item.timezone, { withYear: false })} ${formatEventClock(item.opensAt, item.timezone)}`
+                        : undefined
+                };
+              })
+            : null
+        }
+        onPick={(id) => {
+          setChosenId(id);
+          setChosenDayId(null);
+        }}
+        onClose={() => setPicking(false)}
+      />
       {!!summary?.days.length && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 8 }}>
           {summary.days.map((item) => {
@@ -215,7 +275,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
         )}
         {!!summary?.doorsOpenAt && (
           <TextComponent className="text-xs text-white/60">
-            Doors open {formatEventDay(summary.doorsOpenAt, event?.timezone, { withYear: false })} ·{" "}
+            Scanning starts {formatEventDay(summary.doorsOpenAt, event?.timezone, { withYear: false })} ·{" "}
             {formatEventClock(summary.doorsOpenAt, event?.timezone)}
           </TextComponent>
         )}

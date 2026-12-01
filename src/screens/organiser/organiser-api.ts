@@ -44,6 +44,9 @@ export type TScanEvent = {
   via: "own" | "team" | "door";
   /** For team events: send as X-Vendor-Workspace. */
   vendorId: string | null;
+  /** Whether scanning is open now, by the door's own rule, and when it opens. */
+  scanning?: "open" | "later" | "over";
+  opensAt?: string | null;
 };
 
 /** Requests made for a team: the API acts as that organiser. */
@@ -75,6 +78,13 @@ export const useScanEvents = (enabled = true) =>
 /** On now or starting within a day, so the door is what matters. */
 export const isAtTheDoor = (event: TScanEvent) => {
   const now = Date.now();
+  // The door's own answer: open now, or opening within the day.
+  if (event.scanning) {
+    return (
+      event.scanning === "open" ||
+      (event.scanning === "later" && !!event.opensAt && +new Date(event.opensAt) - now < 24 * 60 * 60 * 1000)
+    );
+  }
   const start = new Date(event.date).getTime();
   const end = new Date(event.endDate ?? event.date).getTime() + 12 * 60 * 60 * 1000;
   return start - now < 24 * 60 * 60 * 1000 && end > now;

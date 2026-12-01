@@ -27,18 +27,22 @@ const POINTS = [
 const LeavingTurnupzSheet = ({
   url,
   eventName,
-  onClose
+  onClose,
+  onGo
 }: {
   /** The outside ticket link; the sheet shows while it's set. */
   url: string | null;
   eventName?: string;
   onClose: () => void;
+  /** They chose to go: counted for the organiser's results. */
+  onGo?: () => void;
 }) => {
   const insets = useSafeAreaInsets();
   const host = linkHost(url);
 
   const go = async () => {
     if (!url || !host) return;
+    onGo?.();
     onClose();
     try {
       await Linking.openURL(url.trim());

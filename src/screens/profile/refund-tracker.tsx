@@ -6,6 +6,7 @@ import { BRAND } from "@/shared/utils/brand-colors";
 
 type TRefund = {
   status: string;
+  choiceUntil?: string | null;
   toCard: { amount: number };
   requestedAt: string;
   completedAt?: string | null;
@@ -21,6 +22,9 @@ const stagesOf = (refund: TRefund): TStage[] => {
   const approved: TStage = { label: "Refund approved", date: day(refund.requestedAt), state: "done" };
   if (refund.toCard.amount <= 0) {
     return [approved, { label: "Back in your Turnupz Credit", date: day(refund.requestedAt), state: "done" }];
+  }
+  if (refund.choiceUntil) {
+    return [approved, { label: "Your pick: card or credit", state: "now" }, { label: "Back with you", state: "next" }];
   }
   if (refund.status === "failed") {
     return [approved, { label: "Delayed, we're retrying", state: "delayed" }, { label: "In your account", state: "next" }];
