@@ -24,7 +24,7 @@ import useUserStore from "@/shared/stores/user.store";
 import { constructErrorMessage } from "@/api/functions";
 import { patchData } from "@/api";
 import { BRAND, BRAND_GRADIENT } from "@/shared/utils/brand-colors";
-import { formatEventClock, formatEventDay } from "@/shared/utils/event-time";
+import { formatEventClock, formatEventDay, yourTime } from "@/shared/utils/event-time";
 import {
   TLiveChat,
   TLiveChatMessage,
@@ -482,7 +482,9 @@ const ChatThreadScreen = ({
                 <TextComponent className="text-[12.5px] font-extrabold text-zinc-950">
                   Your {myTicketCount} {myTicketCount === 1 ? "ticket" : "tickets"} · Doors {formatEventClock(eventDate, timezone)}
                 </TextComponent>
-                <TextComponent className="text-[11.5px] text-zinc-500">{formatEventDay(eventDate, timezone)}</TextComponent>
+                <TextComponent className="text-[11.5px] text-zinc-500">
+                  {[formatEventDay(eventDate, timezone), yourTime(timezone, eventDate)].filter(Boolean).join(" · ")}
+                </TextComponent>
               </View>
               {!!onOpenTickets && <TextComponent className="text-xs font-extrabold" style={{ color: BRAND.blueDeep }}>Show ›</TextComponent>}
             </Pressable>

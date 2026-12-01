@@ -1,7 +1,8 @@
 import {
   eventZoneNote,
   formatEventClock,
-  formatEventDay
+  formatEventDay,
+  yourTime
 } from "@/shared/utils/event-time";
 import {
   describeTicketSaleState,
@@ -43,6 +44,13 @@ describe("event times", () => {
     const note = eventZoneNote("Asia/Tokyo", "2026-11-01T11:00:00.000Z");
     // 8:00 PM in Tokyo; on a phone elsewhere, its own time is added.
     expect(note === null || /^Tokyo time · .+ your time$/.test(note)).toBe(true);
+  });
+
+  it("gives just the phone's time for an event elsewhere, nothing for its own zone", () => {
+    const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(yourTime(mine, "2026-11-01T11:00:00.000Z")).toBeNull();
+    const there = mine === "Asia/Tokyo" ? "America/Edmonton" : "Asia/Tokyo";
+    expect(yourTime(there, "2026-11-01T11:00:00.000Z")).toMatch(/ your time$/);
   });
 });
 
