@@ -299,14 +299,6 @@ PerformerChartScreen.displayName = "PerformerChartScreen";
 
 const socialLinks = (performer: TLivePerformer) =>
   [
-    performer.instagram && {
-      label: "Instagram",
-      url: `https://instagram.com/${performer.instagram.replace(/^@/, "")}`
-    },
-    performer.twitter && {
-      label: "X",
-      url: `https://x.com/${performer.twitter.replace(/^@/, "")}`
-    },
     performer.website && {
       label: "Website",
       url: /^https?:\/\//.test(performer.website) ? performer.website : `https://${performer.website}`

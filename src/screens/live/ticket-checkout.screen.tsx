@@ -947,7 +947,7 @@ const LiveTicketCheckoutScreen = ({
         <TextComponent className="mt-2 text-center text-[11px] text-zinc-400">
           {payingCard
             ? `Paying with your ${cardLabel(payingCard)}${creditApplied > 0 ? ", after your Turnupz Credit" : ""}.`
-            : "You'll pay securely on Flutterwave's page. We never see your card number."}
+            : "You'll pay on a secure payment page. We never see your card number."}
         </TextComponent>
       )}
     </ScrollView>
@@ -1129,7 +1129,7 @@ const PayWith = ({
             {cards.length ? "Use a new card" : "Card, bank transfer or USSD"}
           </TextComponent>
           <TextComponent className="text-xs text-zinc-500">
-            {cards.length ? "Or pay by bank transfer or USSD" : "On Flutterwave's secure page"}
+            {cards.length ? "Or pay by bank transfer or USSD" : "On a secure payment page"}
           </TextComponent>
         </View>
         <Radio on={value === "new"} />

@@ -332,6 +332,7 @@ const ChatThreadScreen = ({
     const fromOrganiser = message.senderRole === "vendor" || message.kind === "event-update";
     const image = message.attachmentDetails?.url || (message.kind === "image" ? message.assetUrl : null);
     const shared = message.metadata?.sharedEvent;
+    const sharedPost = message.metadata?.sharedPost;
     const caption = image && message.body === "Photo" ? null : message.body;
 
     // In a group, the organiser's posts are updates for everyone: a dark card.
@@ -363,6 +364,24 @@ const ChatThreadScreen = ({
           {!!shared && (
             <View className="mb-1">
               <SharedEventCard event={shared} onPress={onOpenEvent ? () => onOpenEvent(shared.id) : undefined} />
+            </View>
+          )}
+          {!!sharedPost && (
+            // The Turnupz team writing about one of your posts.
+            <View className="mb-1 w-60 flex-row items-center gap-3 rounded-2xl border border-black/5 bg-white p-2">
+              <View className="size-14 overflow-hidden rounded-xl" style={{ backgroundColor: "#eef8ff" }}>
+                {!!sharedPost.image && !sharedPost.isVideo && (
+                  <CustomImage className="size-full" imageClassName="size-full" source={{ uri: sharedPost.image }} contentFit="cover" />
+                )}
+              </View>
+              <View className="flex-1">
+                <TextComponent className="text-[11px] font-bold text-zinc-500">
+                  Your post{sharedPost.removed ? " · taken down" : ""}
+                </TextComponent>
+                <TextComponent numberOfLines={2} className="text-[13px] text-zinc-900">
+                  {sharedPost.caption || (sharedPost.isVideo ? "Your clip" : "Your photo")}
+                </TextComponent>
+              </View>
             </View>
           )}
           {!!image && (

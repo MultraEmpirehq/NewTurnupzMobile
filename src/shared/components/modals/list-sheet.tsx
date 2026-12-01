@@ -4,13 +4,36 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import TextComponent from "@/shared/components/text/text.component";
 
-/** A searchable list in a sheet: countries, banks. */
-const ListSheet = ({ title, items, onPick, onClose }: { title: string; items: { key: string; label: string }[] | null; onPick: (key: string) => void; onClose: () => void }) => {
+export type TListSheetItem = {
+  key: string;
+  label: string;
+  /** A second line: when, where. Searched too. */
+  detail?: string;
+  /** Items with the same group sit under one heading, in the order given. */
+  group?: string;
+  /** A short tag on the right: "Scanning now". */
+  badge?: string;
+};
+
+/** A searchable list in a sheet: countries, banks, events at the door. */
+const ListSheet = ({
+  title,
+  items,
+  onPick,
+  onClose,
+  selectedKey
+}: {
+  title: string;
+  items: TListSheetItem[] | null;
+  onPick: (key: string) => void;
+  onClose: () => void;
+  selectedKey?: string | null;
+}) => {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const shown = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return (items ?? []).filter((item) => item.label.toLowerCase().includes(query));
+    return (items ?? []).filter((item) => `${item.label} ${item.detail ?? ""}`.toLowerCase().includes(query));
   }, [items, search]);
   return (
     <SafeModal visible={!!items} transparent animationType="slide" onRequestClose={onClose}>
@@ -25,19 +48,38 @@ const ListSheet = ({ title, items, onPick, onClose }: { title: string; items: { 
           className="mt-3 h-12 rounded-xl bg-[#f7f9fc] px-4 text-base text-black"
         />
         <ScrollView className="mt-2" keyboardShouldPersistTaps="handled">
-          {shown.map((item) => (
-            <Pressable
-              key={item.key}
-              onPress={() => {
-                onPick(item.key);
-                setSearch("");
-                onClose();
-              }}
-              accessibilityRole="button"
-              className="rounded-xl px-3 py-3"
-            >
-              <TextComponent className="text-base text-zinc-950">{item.label}</TextComponent>
-            </Pressable>
+          {shown.length === 0 && <TextComponent className="px-3 py-6 text-center text-sm text-zinc-500">Nothing matches that</TextComponent>}
+          {shown.map((item, index) => (
+            <React.Fragment key={item.key}>
+              {!!item.group && item.group !== shown[index - 1]?.group && (
+                <TextComponent className="px-3 pt-4 pb-1 text-xs font-bold text-zinc-500">{item.group}</TextComponent>
+              )}
+              <Pressable
+                onPress={() => {
+                  onPick(item.key);
+                  setSearch("");
+                  onClose();
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: item.key === selectedKey }}
+                className="flex-row items-center gap-3 rounded-xl px-3 py-3"
+                style={item.key === selectedKey ? { backgroundColor: "#eef8ff" } : undefined}
+              >
+                <View className="flex-1">
+                  <TextComponent numberOfLines={1} className="text-base text-zinc-950">
+                    {item.label}
+                  </TextComponent>
+                  {!!item.detail && (
+                    <TextComponent numberOfLines={1} className="text-xs text-zinc-500">
+                      {item.detail}
+                    </TextComponent>
+                  )}
+                </View>
+                {!!item.badge && (
+                  <TextComponent className="rounded-full bg-[#eef8ff] px-2 py-0.5 text-[11px] font-bold text-[#0284c7]">{item.badge}</TextComponent>
+                )}
+              </Pressable>
+            </React.Fragment>
           ))}
         </ScrollView>
       </View>

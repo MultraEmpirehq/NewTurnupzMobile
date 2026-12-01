@@ -50,6 +50,7 @@ import {
   canCancelPlace,
   cancelFreePlace
 } from "./live-api";
+import { passLabel } from "@/shared/utils/pass-label";
 
 /**
  * My tickets, in the app's ticket-stub look: one card per event (however
@@ -867,7 +868,7 @@ const LiveMyTicketsScreen = ({
           key={pass.token}
           onPress={() => setPassToken(pass.token)}
           accessibilityRole="button"
-          accessibilityLabel={`${pass.passName} pass for ${pass.event.name}`}
+          accessibilityLabel={`${passLabel(pass.passName)} for ${pass.event.name}`}
           className="flex-row items-center gap-3 rounded-2xl bg-white p-4"
         >
           <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: BRAND.blueDeep }}>
@@ -875,7 +876,7 @@ const LiveMyTicketsScreen = ({
           </View>
           <View className="flex-1">
             <TextComponent className="text-xs font-bold uppercase" style={{ color: BRAND.blueDeep, letterSpacing: 1 }}>
-              {pass.passName} pass
+              {passLabel(pass.passName)}
             </TextComponent>
             <TextComponent className="text-base font-bold" style={{ color: INK }} numberOfLines={1}>
               {pass.event.name}

@@ -29,6 +29,7 @@ import {
 } from "@/shared/utils/event-time";
 import {
   recordEventView,
+  recordTicketLinkClick,
   eventPlace,
   PERFORMER_TYPE_LABELS,
   TLiveEvent,
@@ -193,6 +194,24 @@ const SponsorBoard = ({ sponsors }: { sponsors?: TLiveEvent["sponsors"] }) => {
 
 /** The space between cards in a sideways row. */
 const SIDE_CARD_GAP = 10;
+
+/** The schedule in time order, a group per day on the venue's calendar. */
+const scheduleByDay = (
+  activities: { name: string; description?: string; date?: string }[],
+  timezone?: string | null
+) => {
+  const sorted = [...activities].sort(
+    (a, b) => (a.date ? +new Date(a.date) : 0) - (b.date ? +new Date(b.date) : 0)
+  );
+  const days: { label: string; items: typeof sorted }[] = [];
+  for (const activity of sorted) {
+    const label = activity.date ? formatEventDay(activity.date, timezone, { withYear: false }) : "Any time";
+    const last = days[days.length - 1];
+    if (last?.label === label) last.items.push(activity);
+    else days.push({ label, items: [activity] });
+  }
+  return days;
+};
 
 const TABS = ["Overview", "Media", "Activities", "Blogs"] as const;
 type TTab = (typeof TABS)[number];
@@ -675,21 +694,30 @@ const LiveEventDetailScreen = ({
                   No schedule has been shared yet.
                 </TextComponent>
               ) : (
-                (event.activities ?? []).map((activity, index) => (
-                  <View key={`${activity.name}-${index}`} className="rounded-xl bg-white p-4 shadow-sm">
-                    {!!activity.date && (
-                      <TextComponent className="text-[10px] font-bold" style={{ color: BRAND.blueDeep }}>
-                        {formatEventTime(activity.date, event.timezone)}
-                      </TextComponent>
+                scheduleByDay(event.activities ?? [], event.timezone).map((day, dayIndex, days) => (
+                  <View key={day.label + dayIndex} className="gap-3">
+                    {days.length > 1 && (
+                      <TextComponent className="mt-1 text-xs font-bold text-zinc-500">{day.label}</TextComponent>
                     )}
-                    <TextComponent className="mt-1 text-base font-bold text-zinc-950">
-                      {activity.name}
-                    </TextComponent>
-                    {!!activity.description && (
-                      <TextComponent className="mt-1 text-sm leading-5 text-zinc-600">
-                        {activity.description}
-                      </TextComponent>
-                    )}
+                    {day.items.map((activity, index) => (
+                      <View key={`${activity.name}-${index}`} className="rounded-xl bg-white p-4 shadow-sm">
+                        {!!activity.date && (
+                          <TextComponent className="text-[10px] font-bold" style={{ color: BRAND.blueDeep }}>
+                            {days.length > 1
+                              ? formatEventClock(activity.date, event.timezone)
+                              : formatEventTime(activity.date, event.timezone)}
+                          </TextComponent>
+                        )}
+                        <TextComponent className="mt-1 text-base font-bold text-zinc-950">
+                          {activity.name}
+                        </TextComponent>
+                        {!!activity.description && (
+                          <TextComponent className="mt-1 text-sm leading-5 text-zinc-600">
+                            {activity.description}
+                          </TextComponent>
+                        )}
+                      </View>
+                    ))}
                   </View>
                 ))
               )}
@@ -774,7 +802,12 @@ const LiveEventDetailScreen = ({
           onClose={() => setOpenPostId(null)}
         />
       )}
-      <LeavingTurnupzSheet url={leavingTo} eventName={event?.name} onClose={() => setLeavingTo(null)} />
+      <LeavingTurnupzSheet
+        url={leavingTo}
+        eventName={event?.name}
+        onClose={() => setLeavingTo(null)}
+        onGo={() => recordTicketLinkClick(eventId)}
+      />
       <MediaViewer items={media} index={viewing} onClose={() => setViewing(null)} />
       <ChatThreadScreen
         chatId={organiserChat?.id ?? null}
