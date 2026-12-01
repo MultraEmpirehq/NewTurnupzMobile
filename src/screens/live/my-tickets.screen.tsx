@@ -22,7 +22,7 @@ import { Path, Svg } from "react-native-svg";
 import BrandRefreshList from "@/shared/components/brand-refresh/brand-refresh-list.component";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import TextComponent from "@/shared/components/text/text.component";
-import { formatEventClock, formatEventDay } from "@/shared/utils/event-time";
+import { formatEventClock, formatEventDay, yourTime } from "@/shared/utils/event-time";
 import {
   eventDateRange,
   eventEndsAt,
@@ -157,6 +157,11 @@ const PassHeader = ({
         <TextComponent numberOfLines={1} className="text-xs text-white/75">
           {whenOf(event)} · {eventPlace(event)}
         </TextComponent>
+        {yourTime(event.timezone, event.date) ? (
+          <TextComponent numberOfLines={1} className="text-xs text-white/75">
+            {yourTime(event.timezone, event.date)}
+          </TextComponent>
+        ) : null}
       </View>
       {right}
     </View>
@@ -882,7 +887,11 @@ const LiveMyTicketsScreen = ({
               {pass.event.name}
             </TextComponent>
             <TextComponent className="text-xs text-zinc-500">
-              {pass.checkedInAt ? "Checked in" : formatEventDay(pass.event.date, pass.event.timezone, { withYear: false })}
+              {pass.checkedInAt
+                ? "Checked in"
+                : [formatEventDay(pass.event.date, pass.event.timezone, { withYear: false }), yourTime(pass.event.timezone, pass.event.date)]
+                    .filter(Boolean)
+                    .join(" · ")}
             </TextComponent>
           </View>
         </Pressable>

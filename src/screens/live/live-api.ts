@@ -772,7 +772,7 @@ export const REPORT_REASONS: { value: string; label: string }[] = [
 
 export const reportEvent = (
   eventId: string,
-  body: { reason: string; details?: string }
+  body: { reasons: string[]; details?: string }
 ) => postData(`/event/${eventId}/report`, body);
 
 /* ---------------------------------------------------------------- chats */

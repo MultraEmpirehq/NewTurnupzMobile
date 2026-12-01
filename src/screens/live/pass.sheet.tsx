@@ -7,7 +7,7 @@ import TextComponent from "@/shared/components/text/text.component";
 import { onError } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
 import { BRAND } from "@/shared/utils/brand-colors";
-import { formatEventClock, formatEventDay } from "@/shared/utils/event-time";
+import { formatEventClock, formatEventDay, yourTime } from "@/shared/utils/event-time";
 import LiveTicketQr from "./live-ticket-qr";
 import { useNamePass, useOpenPass } from "./live-api";
 import { passLabel } from "@/shared/utils/pass-label";
@@ -78,6 +78,11 @@ const PassSheet = ({
                   · {formatEventClock(pass.event.date, pass.event.timezone)}
                   {pass.event.venue ? ` · ${pass.event.venue}` : ""}
                 </TextComponent>
+                {yourTime(pass.event.timezone, pass.event.date) ? (
+                  <TextComponent className="mt-0.5 text-xs text-white/80">
+                    {yourTime(pass.event.timezone, pass.event.date)}
+                  </TextComponent>
+                ) : null}
               </LinearGradient>
               {pass.holderName ? (
                 <View className="items-center gap-3 px-5 pt-5">
