@@ -54,6 +54,21 @@ export const useRefreshPosts = (username?: string | null) => {
 
 export const deletePost = (id: string) => deleteData(`/posts/${id}`);
 
+/** What can be wrong with a post (the api's POST_REPORT_REASONS). */
+export const POST_REPORT_REASONS = [
+  { value: "spam", label: "Spam or scam" },
+  { value: "nudity", label: "Nudity" },
+  { value: "harassment", label: "Bullying or harassment" },
+  { value: "violence", label: "Violence" },
+  { value: "hate", label: "Hate" },
+  { value: "false_info", label: "False information" },
+  { value: "not_from_event", label: "Not from this event" },
+  { value: "other", label: "Something else" }
+] as const;
+
+export const reportPost = (id: string, body: { reasons: string[]; details?: string }) =>
+  postData(`/posts/${id}/report`, body);
+
 
 
 export type TComment = {

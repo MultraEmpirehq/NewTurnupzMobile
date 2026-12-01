@@ -203,7 +203,10 @@ const EventOptionsSheet = ({
   const [note, setNote] = useState("");
   const [sendingTo, setSendingTo] = useState<string | null>(null);
   // Reporting.
-  const [reason, setReason] = useState<string | null>(null);
+  // Several can be true at once.
+  const [reasons, setReasons] = useState<string[]>([]);
+  const toggleReason = (value: string) =>
+    setReasons((current) => (current.includes(value) ? current.filter((item) => item !== value) : [...current, value]));
   const [details, setDetails] = useState("");
   const [reporting, setReporting] = useState(false);
   // The chat that's open (outlives the sheet, which closes under it).
@@ -222,7 +225,7 @@ const EventOptionsSheet = ({
     setSaved(!!event.isFavorite);
     setCopied(false);
     setNote("");
-    setReason(null);
+    setReasons([]);
     setDetails("");
   }, [event]);
 
@@ -335,11 +338,11 @@ const EventOptionsSheet = ({
     };
 
     const submitReport = async () => {
-      if (!reason || (reason === "other" && !details.trim())) return;
+      if (!reasons.length || (reasons.includes("other") && !details.trim())) return;
       setReporting(true);
       try {
         await reportEvent(event.id, {
-          reason,
+          reasons,
           details: details.trim() || undefined
         });
         onSuccess("Report submitted. Thank you.");
@@ -354,7 +357,7 @@ const EventOptionsSheet = ({
     };
 
     if (view === "report") {
-      const canSend = !!reason && (reason !== "other" || !!details.trim());
+      const canSend = reasons.length > 0 && (!reasons.includes("other") || !!details.trim());
       return (
         <View>
           <Header title="Report this event" onBack={() => setView("actions")} />
@@ -369,17 +372,17 @@ const EventOptionsSheet = ({
             {REPORT_REASONS.map((option) => (
               <Pressable
                 key={option.value}
-                onPress={() => setReason(option.value)}
+                onPress={() => toggleReason(option.value)}
                 className="flex-row items-center border-b border-zinc-100 py-3"
               >
                 <View
                   className={
-                    reason === option.value
+                    reasons.includes(option.value)
                       ? "size-5 items-center justify-center rounded-full border border-primary"
                       : "size-5 rounded-full border border-zinc-300"
                   }
                 >
-                  {reason === option.value && (
+                  {reasons.includes(option.value) && (
                     <View className="size-3 rounded-full bg-primary" />
                   )}
                 </View>
@@ -394,7 +397,7 @@ const EventOptionsSheet = ({
             onChangeText={setDetails}
             multiline
             placeholder={
-              reason === "other"
+              reasons.includes("other")
                 ? "Tell us what's wrong (required)"
                 : "Tell us more (optional)"
             }

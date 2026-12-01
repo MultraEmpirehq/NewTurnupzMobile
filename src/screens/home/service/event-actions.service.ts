@@ -68,7 +68,7 @@ export const submitEventReport = async (payload: TEventReportPayload) => {
     .join(": ")
     .slice(0, 1000);
   await reportEvent(payload.eventId, {
-    reason,
+    reasons: [reason],
     details: details || undefined
   });
 };

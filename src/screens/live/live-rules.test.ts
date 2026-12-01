@@ -106,7 +106,7 @@ describe("feed reports", () => {
       submittedAt: ""
     });
     expect(mockReportEvent).toHaveBeenCalledWith("e1", {
-      reason: "inappropriate",
+      reasons: ["inappropriate"],
       details: "Harassment or discrimination: Abusive poster"
     });
   });
