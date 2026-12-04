@@ -1,4 +1,5 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
+import PostCircles from "@/screens/home/post-circles";
 import { initialsOf } from "@/shared/utils/initials";
 import { useOpenChatStore } from "@/shared/stores/open-chat.store";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
@@ -57,11 +58,14 @@ const Tag = ({ label, dark }: { label: string; dark?: boolean }) => (
 
 const ChatsScreen = ({
   onOpenEvent,
-  onOpenTickets
+  onOpenTickets,
+  onOpenPerson
 }: {
   onOpenEvent: (eventId: string) => void;
   /** Left out where there are no tickets to open (a business account). */
   onOpenTickets?: () => void;
+  /** Shows people's posts (the circles) at the top; left out for business accounts. */
+  onOpenPerson?: (username: string) => void;
 }) => {
   const isSignedIn = !!useUserStore((state) => state.userToken);
   const myId = useUserStore((state) => state.user?.id);
@@ -206,6 +210,8 @@ const ChatsScreen = ({
           />
         }
       >
+        {/* People you follow who posted lately, like status above chats; tap one to see their posts. */}
+        {isSignedIn && onOpenPerson && <PostCircles onOpenEvent={onOpenEvent} onOpenPerson={onOpenPerson} />}
         <View className="flex-row gap-2 px-5 pb-2 pt-3">
           {FILTERS.map((chip) => {
             const on = chip.id === filter;

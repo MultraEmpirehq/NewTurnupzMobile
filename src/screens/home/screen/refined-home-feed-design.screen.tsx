@@ -31,7 +31,6 @@ import EventOptionsSheet, {
 import { useHiddenEventsStore } from "@/shared/stores/hidden-events.store";
 import useUserStore from "@/shared/stores/user.store";
 import { usePeopleNav } from "@/screens/people/people-nav";
-import PostCircles from "@/screens/home/post-circles";
 import { PerformerProfileScreen as LivePerformerProfileScreen } from "@/screens/live/explore-details";
 import BrandRefreshList, {
   TBrandRefreshListHandle
@@ -548,8 +547,6 @@ const RefinedHomeFeedDesignScreen = () => {
               // A boosted event, big and marked Sponsored, where the phone is.
               ListHeaderComponent={
                 <>
-                  {/* People you follow who posted lately; tap one to see their posts. */}
-                  {isSignedIn && !isBusiness && <PostCircles onOpenEvent={setLiveEventId} onOpenPerson={openPerson} />}
                   {doorEvent && (
                     <Pressable
                       onPress={() => {
@@ -656,6 +653,7 @@ const RefinedHomeFeedDesignScreen = () => {
           "messages",
           <ChatsScreen
             onOpenEvent={(eventId) => setLiveEventId(eventId)}
+            onOpenPerson={isBusiness ? undefined : openPerson}
             onOpenTickets={() => {
               setTicketsReturnTab("messages");
               setActiveTab("tickets");
