@@ -29,10 +29,15 @@ jobs:
 
       - run: npm ci
 
-      - name: Write .env
+      - name: Write .env (and check nothing the app needs is missing)
         env:
           ENV_FILE: ${{ secrets.MOBILE_ENV_PRODUCTION }}
-        run: printf '%s\n' "$ENV_FILE" > .env
+          BASE_URL: ${{ secrets.BASE_URL }}
+          WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: bash scripts/write-env.sh
 
       - name: Publish the update
         env:
