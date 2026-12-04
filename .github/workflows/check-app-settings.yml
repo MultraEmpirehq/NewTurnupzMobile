@@ -1,0 +1,44 @@
+# Checks the app's settings (MOBILE_ENV_PRODUCTION plus the single-setting
+# secrets) the same way a release or OTA does, without building or publishing
+# anything. Lists each setting as set or missing, by name only. Safe to delete
+# once the settings are confirmed.
+name: Check app settings
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and check the settings (names only)
+        env:
+          ENV_FILE: ${{ secrets.MOBILE_ENV_PRODUCTION }}
+          BASE_URL: ${{ secrets.BASE_URL }}
+          WEB_APP_URL: ${{ secrets.WEB_APP_URL }}
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: bash scripts/write-env.sh
+
+      - name: What the app would get
+        if: always()
+        run: |
+          for name in BASE_URL WEB_APP_URL GOOGLE_WEB_CLIENT_ID GOOGLE_IOS_CLIENT_ID GOOGLE_MAPS_API_KEY USER_AUTH_STORAGE_ID USER_AUTH_STORAGE_KEY ONESIGNAL_APP_ID; do
+            value=$(grep -E "^${name}=" .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+            if [ -n "$value" ]; then echo "✓ $name is set"; else echo "✗ $name is missing"; fi
+          done
+          # Which server, without the full address: production or not.
+          base=$(grep -E "^BASE_URL=" .env 2>/dev/null | tail -n 1 | cut -d= -f2- || true)
+          case "$base" in
+            https://api.turnupz.com*) echo "→ The app talks to production" ;;
+            *staging*) echo "→ The app talks to staging" ;;
+            "") ;;
+            *) echo "→ The app talks to another server" ;;
+          esac
+
+      - if: always()
+        run: rm -f .env
