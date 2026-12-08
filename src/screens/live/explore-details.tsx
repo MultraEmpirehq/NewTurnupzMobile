@@ -1,6 +1,7 @@
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
 import VerifiedName from "@/shared/components/verified-name/verified-name.component";
 import React, { memo, useMemo, useState } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BRAND } from "@/shared/utils/brand-colors";
 import {
   ActivityIndicator,
@@ -19,13 +20,14 @@ import CustomImage from "@/shared/components/images/custom-image/custom-image.co
 import TextComponent from "@/shared/components/text/text.component";
 import FollowButton from "@/screens/profile/follow-button";
 import EventTicketCard, { TICKET_LIST_BACKGROUND } from "./event-ticket-card";
+import { PerformerCard, PlannerCard } from "./discovery-cards";
+import PerformerPodium from "./performer-podium";
 import {
   CHART_REGIONS,
   PERFORMER_TYPE_LABELS,
   TChartRegion,
   TLiveEvent,
   TLivePerformer,
-  TLivePerformerSummary,
   TLiveVenue,
   eventPlace,
   useLiveEvents,
@@ -42,53 +44,14 @@ import {
  */
 
 const INK = "#0b1d2a";
-// Accents are the deeper brand blue (strictly blue, black, white and grey).
-const ACCENT = BRAND.blueDeep;
 const BLUE = "#00b2ff";
 
-const initialsOf = (name: string) =>
-  name
-    .replace(/["“”]/g, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
+import { PerformerAvatar } from "./performer-avatar";
 
-/** A performer's photo, or their initials on the brand gradient. */
-export const PerformerAvatar = ({
-  performer,
-  size
-}: {
-  performer: Pick<TLivePerformerSummary, "name" | "image">;
-  size: number;
-}) =>
-  performer.image ? (
-    <CustomImage
-      className="overflow-hidden"
-      imageClassName="size-full"
-      style={{ width: size, height: size, borderRadius: size / 2 }}
-      source={{ uri: performer.image }}
-      contentFit="cover"
-    />
-  ) : (
-    <LinearGradient
-      colors={[BLUE, ACCENT]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        alignItems: "center",
-        justifyContent: "center"
-      }}
-    >
-      <TextComponent className="font-bold text-white" style={{ fontSize: size * 0.34 }}>
-        {initialsOf(performer.name)}
-      </TextComponent>
-    </LinearGradient>
-  );
+export { PerformerAvatar };
+
+/** Room under a list: clear of the phone's navigation bar, which these pages draw under. */
+const useBottomPad = () => 32 + useSafeAreaInsets().bottom;
 
 /** Android's back button does the same as the arrow. */
 export const BackHeader = ({ title, onBack }: { title: string; onBack: () => void }) => {
@@ -147,63 +110,6 @@ export const eventCard = (
 
 /* --------------------------------- Charts -------------------------------- */
 
-const typeAndPlace = (performer: TLivePerformer) =>
-  [PERFORMER_TYPE_LABELS[performer.type], performer.country].filter(Boolean).join(" · ");
-
-const PodiumSpot = ({
-  performer,
-  place,
-  onPress
-}: {
-  performer: TLivePerformer;
-  place: 1 | 2 | 3;
-  onPress: () => void;
-}) => {
-  const size = place === 1 ? 96 : 76;
-  const height = place === 1 ? 70 : place === 2 ? 52 : 40;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Number ${place}, ${performer.name}`}
-      className="flex-1 items-center"
-    >
-      <View>
-        <View
-          className="rounded-full p-1"
-          // The podium ring: brand blue for first, greys for second and third.
-          style={{ backgroundColor: place === 1 ? BRAND.blue : place === 2 ? "#a1a1aa" : "#d4d4d8" }}
-        >
-          <PerformerAvatar performer={performer} size={size} />
-        </View>
-        <View
-          className="absolute -bottom-2 self-center rounded-full px-2.5 py-0.5"
-          style={{ backgroundColor: INK }}
-        >
-          <TextComponent className="text-xs font-bold text-white">{place}</TextComponent>
-        </View>
-      </View>
-      <View className="mt-4 px-1">
-        <VerifiedName
-          name={performer.name}
-          verified={performer.isVerified}
-          centered
-          className="text-sm font-bold text-zinc-950"
-        />
-      </View>
-      <TextComponent numberOfLines={1} className="text-[11px] text-zinc-500">
-        {PERFORMER_TYPE_LABELS[performer.type]}
-      </TextComponent>
-      <LinearGradient
-        colors={place === 1 ? [BLUE, ACCENT] : ["#e9eef6", "#dfe6f0"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ height, alignSelf: "stretch", marginTop: 10, marginHorizontal: 6, borderTopLeftRadius: 14, borderTopRightRadius: 14 }}
-      />
-    </Pressable>
-  );
-};
-
 export const PerformerChartScreen = memo(
   ({
     initialRegion = "global",
@@ -214,18 +120,20 @@ export const PerformerChartScreen = memo(
     onBack: () => void;
     onOpenPerformer: (id: string) => void;
   }) => {
+    const bottomPad = useBottomPad();
     const [region, setRegion] = useState<TChartRegion>(initialRegion);
     const chart = useLivePerformerChart(region, 30);
     const performers = chart.data ?? [];
-    const podium = performers.slice(0, 3);
-    const rest = performers.slice(3);
 
     return (
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title="Top performers" onBack={onBack} />
         <FlatList
-          data={rest}
+          // The top three stand on the podium; the rest follow as ranked cards.
+          data={performers.slice(3)}
           keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 12 }}
           ListHeaderComponent={
             <View className="gap-5 pb-4 pt-4">
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 px-4">
@@ -252,42 +160,23 @@ export const PerformerChartScreen = memo(
               </TextComponent>
               {chart.isLoading ? (
                 <Loading />
-              ) : podium.length === 0 ? (
+              ) : performers.length === 0 ? (
                 <EmptyNote
                   title="No chart yet"
                   body="Once performers from here are booked on Turnupz, they'll show up."
                 />
               ) : (
-                <View className="mx-4 flex-row items-end rounded-3xl bg-white px-2 pt-5">
-                  {podium[1] && <PodiumSpot performer={podium[1]} place={2} onPress={() => onOpenPerformer(podium[1].id)} />}
-                  <PodiumSpot performer={podium[0]} place={1} onPress={() => onOpenPerformer(podium[0].id)} />
-                  {podium[2] && <PodiumSpot performer={podium[2]} place={3} onPress={() => onOpenPerformer(podium[2].id)} />}
-                </View>
+                <PerformerPodium performers={performers} onOpen={onOpenPerformer} />
               )}
             </View>
           }
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => onOpenPerformer(item.id)}
-              accessibilityRole="button"
-              className="mx-4 mb-2 flex-row items-center gap-3 rounded-2xl bg-white px-4 py-3"
-            >
-              <TextComponent className="w-7 text-base font-bold text-zinc-400">{item.rank}</TextComponent>
-              <PerformerAvatar performer={item} size={48} />
-              <View className="flex-1">
-                <TextComponent numberOfLines={1} className="text-base font-bold text-zinc-950">
-                  {item.name}
-                </TextComponent>
-                <TextComponent numberOfLines={1} className="text-xs text-zinc-500">
-                  {typeAndPlace(item)}
-                </TextComponent>
-              </View>
-              <TextComponent className="text-xs font-semibold" style={{ color: BLUE }}>
-                {item.upcomingEventsCount} upcoming
-              </TextComponent>
-            </Pressable>
+          renderItem={({ item, index }) => (
+            // The last card on an odd row keeps its half width.
+            <View style={{ flex: 1, maxWidth: "50%" }}>
+              <PerformerCard performer={item} rank={item.rank ?? index + 4} onPress={() => onOpenPerformer(item.id)} />
+            </View>
           )}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingBottom: bottomPad }}
         />
       </View>
     );
@@ -318,6 +207,7 @@ export const PerformerProfileScreen = memo(
     /** The card dots: the shared event options sheet. */
     onEventOptions?: (event: TLiveEvent) => void;
   }) => {
+    const bottomPad = useBottomPad();
     const [showPast, setShowPast] = useState(false);
     const profile = useLivePerformer(performerId);
     const upcoming = useLiveEvents({ performerId, status: "UPCOMING" });
@@ -360,6 +250,11 @@ export const PerformerProfileScreen = memo(
                     className="text-2xl font-bold text-zinc-950"
                   />
                   <View className="flex-row items-center gap-2">
+                    {!!performer.rank && (
+                      <View className="rounded-full px-3 py-1" style={{ backgroundColor: BRAND.blueDeep }}>
+                        <TextComponent className="text-xs font-extrabold text-white">#{performer.rank} on the charts</TextComponent>
+                      </View>
+                    )}
                     <View className="rounded-full px-3 py-1" style={{ backgroundColor: INK }}>
                       <TextComponent className="text-xs font-semibold text-white">
                         {PERFORMER_TYPE_LABELS[performer.type]}
@@ -431,7 +326,7 @@ export const PerformerProfileScreen = memo(
               const query = showPast ? past : upcoming;
               if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
             }}
-            contentContainerStyle={{ paddingBottom: 32 }}
+            contentContainerStyle={{ paddingBottom: bottomPad }}
           />
         )}
       </View>
@@ -462,6 +357,7 @@ export const VenueDetailScreen = memo(
     /** The card dots: the shared event options sheet. */
     onEventOptions?: (event: TLiveEvent) => void;
   }) => {
+    const bottomPad = useBottomPad();
     const [search, setSearch] = useState("");
     const [q] = useDebounce(search.trim(), 400);
     const events = useLiveEvents({ venueId: venue.id, q, status: "UPCOMING" });
@@ -494,7 +390,11 @@ export const VenueDetailScreen = memo(
               <View className="flex-row gap-3 px-5">
                 {[
                   !!venue.totalAvailableSeat && { label: "Capacity", value: venue.totalAvailableSeat.toLocaleString() },
-                  !!venue.rating && { label: "Rating", value: `★ ${venue.rating.toFixed(1)}` },
+                  // Only once enough attendees have rated it.
+                  venue.rating != null && {
+                    label: `${venue.ratingCount ?? 0} ratings`,
+                    value: `★ ${venue.rating.toFixed(1)}`
+                  },
                   { label: "Upcoming", value: String(items.length) + (events.hasNextPage ? "+" : "") }
                 ]
                   .filter(Boolean)
@@ -552,7 +452,7 @@ export const VenueDetailScreen = memo(
           onEndReached={() => {
             if (events.hasNextPage && !events.isFetchingNextPage) void events.fetchNextPage();
           }}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingBottom: bottomPad }}
         />
       </View>
     );
@@ -581,6 +481,7 @@ export const PlannerDetailScreen = memo(
     /** The card dots: the shared event options sheet. */
     onEventOptions?: (event: TLiveEvent) => void;
   }) => {
+    const bottomPad = useBottomPad();
     const fetched = useLiveEvents(
       { organizerId, status: "UPCOMING" },
       !!organizerId
@@ -622,7 +523,7 @@ export const PlannerDetailScreen = memo(
           onEndReached={() => {
             if (fetched.hasNextPage && !fetched.isFetchingNextPage) void fetched.fetchNextPage();
           }}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingBottom: bottomPad }}
         />
       </View>
     );
@@ -641,6 +542,7 @@ export const PlannersScreen = memo(
     onBack: () => void;
     onOpenPlanner: (planner: TLivePlanner) => void;
   }) => {
+    const bottomPad = useBottomPad();
     const [search, setSearch] = useState("");
     const [q] = useDebounce(search.trim(), 400);
     const planners = useLivePlanners(q);
@@ -669,24 +571,7 @@ export const PlannersScreen = memo(
               </View>
             </View>
           }
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => onOpenPlanner(item)}
-              accessibilityRole="button"
-              className="mx-4 mb-3 flex-row items-center gap-3 rounded-2xl bg-white p-3"
-            >
-              <PerformerAvatar performer={{ name: item.name, image: item.image ?? undefined }} size={52} />
-              <View className="flex-1">
-                <TextComponent numberOfLines={1} className="text-base font-bold text-zinc-950">
-                  {item.name}
-                </TextComponent>
-                <TextComponent className="text-xs font-semibold" style={{ color: BLUE }}>
-                  {item.upcomingEvents} upcoming {item.upcomingEvents === 1 ? "event" : "events"}
-                </TextComponent>
-              </View>
-              <FollowButton type="PLANNER" id={item.id} name={item.name} size="sm" />
-            </Pressable>
-          )}
+          renderItem={({ item }) => <PlannerCard planner={item} onPress={() => onOpenPlanner(item)} />}
           ListEmptyComponent={
             planners.isLoading ? (
               <Loading />
@@ -700,7 +585,7 @@ export const PlannersScreen = memo(
           onEndReached={() => {
             if (planners.hasNextPage && !planners.isFetchingNextPage) void planners.fetchNextPage();
           }}
-          contentContainerStyle={{ paddingBottom: 32 }}
+          contentContainerStyle={{ paddingBottom: bottomPad }}
         />
       </View>
     );

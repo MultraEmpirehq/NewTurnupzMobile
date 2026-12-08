@@ -1,4 +1,6 @@
-import Venue3DSheet, { type TVenueZoneTicket } from "./venue-3d/venue-3d.sheet";
+import Venue3DSheet, { type TSeatView, type TVenueZoneTicket } from "./venue-3d/venue-3d.sheet";
+import SeatChart from "./seat-chart";
+import { isSeated, seatSpot, seatText } from "@/shared/utils/seating";
 import { ZONE_COLOURS, layoutOf } from "./venue-3d/venue-layouts";
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -133,6 +135,23 @@ const LiveTicketCheckoutScreen = ({
     0
   );
   const isFree = orderAmount <= 0;
+
+  // Numbered seats picked per ticket type: one per ticket. Fewer tickets drop the newest.
+  const [pickedSeats, setPickedSeats] = useState<Record<string, string[]>>({});
+  const seats = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(pickedSeats).map(([id, picked]) => [id, picked.slice(0, quantities[id] ?? 0)])
+      ) as Record<string, string[]>,
+    [pickedSeats, quantities]
+  );
+  const setSeatsFor = useCallback(
+    (ticketId: string) => (picked: string[]) => setPickedSeats((current) => ({ ...current, [ticketId]: picked })),
+    []
+  );
+  const seatsReady = lines.every(
+    (line) => !isSeated(line.ticket) || (seats[line.ticket.id]?.length ?? 0) === line.quantity
+  );
 
   // The organiser's promo code: checked with the API, taken off each paid ticket
   // (never more than 90%). The API works out the exact amount when you pay.
@@ -317,6 +336,11 @@ const LiveTicketCheckoutScreen = ({
   // The optional 3D view: each area with its ticket (several in one area are
   // grouped; "Pick this" takes the cheapest one still on sale).
   const [showVenue, setShowVenue] = useState(false);
+  // Once they've looked in 3D, the ticket is chosen there (or they say they'll use the list).
+  const [usedVenue, setUsedVenue] = useState(false);
+  const [pickedIn3D, setPickedIn3D] = useState(false);
+  const needs3DPick = usedVenue && !pickedIn3D;
+  const [seatView, setSeatView] = useState<TSeatView | null>(null);
   const venueLayout = layoutOf(event.venueLayout);
   const venueZones = useMemo<TVenueZoneTicket[]>(() => {
     if (!venueLayout) return [];
@@ -342,8 +366,8 @@ const LiveTicketCheckoutScreen = ({
   }, [venueLayout, tickets]);
 
   const pay = async () => {
-    if (!selected || !selectedOnSale || quantity < 1) return;
-    const one = lines.length === 1;
+    if (!selected || !selectedOnSale || quantity < 1 || !seatsReady || needs3DPick) return;
+    const one = lines.length === 1 && !isSeated(lines[0].ticket);
     // What brought them here (a boost, a reminder…), for the organiser's results.
     const source = readArrival(event.id).src;
     setIsSubmitting(true);
@@ -372,7 +396,8 @@ const LiveTicketCheckoutScreen = ({
           : {
               items: lines.map((line) => ({
                 ticketId: line.ticket.id,
-                quantity: line.quantity
+                quantity: line.quantity,
+                ...(isSeated(line.ticket) ? { seats: seats[line.ticket.id] } : {})
               }))
             }),
         ...(creditApplied > 0 ? { useCredit: true } : {}),
@@ -584,6 +609,27 @@ const LiveTicketCheckoutScreen = ({
     );
   }
 
+  // A business account runs events as the brand; people buy with their own accounts.
+  if (user?.isBusiness) {
+    return (
+      <View className="flex-1 bg-zinc-50" style={{ padding: horizontalPadding }}>
+        {header(isRegistration ? "Register" : "Select Ticket", onBack)}
+        <View className="mt-6 rounded-2xl bg-white p-5">
+          <TextComponent className="text-xl font-bold text-zinc-950">Business accounts can&apos;t get tickets</TextComponent>
+          <TextComponent className="mt-2 text-sm leading-5 text-zinc-600">
+            Sign in with your personal Turnupz account to buy or register.
+          </TextComponent>
+        </View>
+        <Pressable
+          onPress={onBack}
+          className="mt-6 h-12 items-center justify-center rounded-lg border border-zinc-200 bg-white"
+        >
+          <TextComponent className="font-bold text-zinc-700">Back to the event</TextComponent>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView behavior="padding" className="flex-1">
     <ScrollView
@@ -626,7 +672,12 @@ const LiveTicketCheckoutScreen = ({
 
       {!!venueLayout && venueZones.length > 0 && (
         <Pressable
-          onPress={() => setShowVenue(true)}
+          onPress={() => {
+            setSeatView(null);
+            setPickedIn3D(false);
+            setUsedVenue(true);
+            setShowVenue(true);
+          }}
           accessibilityRole="button"
           className="mt-3 flex-row items-center justify-center gap-2 rounded-full border px-4 py-3"
           style={{ borderColor: "#00B2FF", backgroundColor: "#E5F7FF" }}
@@ -642,11 +693,23 @@ const LiveTicketCheckoutScreen = ({
           onClose={() => setShowVenue(false)}
           layout={venueLayout.value}
           zones={venueZones}
+          seatView={seatView}
           onPick={(ticketId) => {
             const ticket = tickets.find((item) => item.id === ticketId);
+            setPickedIn3D(true);
             if (ticket && !(quantities[ticket.id] ?? 0)) setCount(ticket, 1);
           }}
         />
+      )}
+      {needs3DPick && (
+        <View className="mt-2 flex-row flex-wrap items-center justify-center gap-x-2">
+          <TextComponent className="text-xs font-semibold" style={{ color: BRAND.blueDeep }}>
+            Pick your ticket in 3D to go on.
+          </TextComponent>
+          <Pressable onPress={() => setUsedVenue(false)} hitSlop={8} accessibilityRole="button">
+            <TextComponent className="text-xs font-bold text-zinc-500 underline">Pick from the list instead</TextComponent>
+          </Pressable>
+        </View>
       )}
 
       {tickets.map((ticket) => {
@@ -771,6 +834,33 @@ const LiveTicketCheckoutScreen = ({
         );
       })}
 
+      {!isRegistration &&
+        lines
+          .filter((line) => isSeated(line.ticket))
+          .map((line) => (
+            <SeatChart
+              key={line.ticket.id}
+              eventId={event.id}
+              ticketId={line.ticket.id}
+              ticketName={line.ticket.name}
+              count={line.quantity}
+              picked={seats[line.ticket.id] ?? []}
+              onChange={setSeatsFor(line.ticket.id)}
+              onView={
+                venueLayout && line.ticket.zone
+                  ? (seat) => {
+                      setSeatView({
+                        zone: line.ticket.zone!,
+                        spot: seatSpot(seat, line.ticket),
+                        label: seatText(seat) ?? seat
+                      });
+                      setShowVenue(true);
+                    }
+                  : undefined
+              }
+            />
+          ))}
+
       {!!selected && (
         <View className="mt-4 rounded-xl bg-white p-4 shadow-sm">
           {lines.map((line, index) => (
@@ -778,8 +868,9 @@ const LiveTicketCheckoutScreen = ({
               key={line.ticket.id}
               className={index ? "mt-2 flex-row justify-between gap-3" : "flex-row justify-between gap-3"}
             >
-              <TextComponent numberOfLines={1} className="flex-1 text-xs text-zinc-500">
+              <TextComponent numberOfLines={2} className="flex-1 text-xs text-zinc-500">
                 {line.quantity} × {line.ticket.name}
+                {seats[line.ticket.id]?.length ? `\nSeats ${seats[line.ticket.id].join(", ")}` : ""}
               </TextComponent>
               <TextComponent className="text-sm font-bold text-zinc-950">
                 {formatPrice(line.ticket.price, line.quantity)}
@@ -921,10 +1012,10 @@ const LiveTicketCheckoutScreen = ({
       )}
 
       <Pressable
-        disabled={!selected || !selectedOnSale || isSubmitting}
+        disabled={!selected || !selectedOnSale || isSubmitting || !seatsReady || needs3DPick}
         onPress={() => void pay()}
         className={
-          !selected || !selectedOnSale
+          !selected || !selectedOnSale || !seatsReady || needs3DPick
             ? "mt-5 h-12 items-center justify-center rounded-lg bg-zinc-300"
             : "mt-5 h-12 items-center justify-center rounded-lg bg-primary"
         }
@@ -933,7 +1024,11 @@ const LiveTicketCheckoutScreen = ({
           <ActivityIndicator color="#ffffff" />
         ) : (
           <TextComponent className="font-bold text-white">
-            {isRegistration
+            {needs3DPick
+              ? "Pick your ticket in 3D"
+              : !seatsReady
+                ? "Pick your seats"
+                : isRegistration
               ? "Register"
               : isFree
                 ? "Get free ticket"

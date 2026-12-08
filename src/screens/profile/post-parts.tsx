@@ -71,14 +71,14 @@ export const PostViewerHeader = memo(
 PostViewerHeader.displayName = "PostViewerHeader";
 
 /**
- * The photo frame of a full-screen post: 16 in from each side, rounded like the
- * cards, so photos never touch the screen's edges. Reports its width, for
- * paging through more than one photo.
+ * The photo frame of a full-screen post: the whole width of the screen, as the
+ * person took it. Reports its width, for paging through more than one photo.
  */
 export const PostPhotoFrame = memo(
   ({ children, onWidth }: { children: React.ReactNode; onWidth?: (width: number) => void }) => (
     <View
-      className="mx-4 overflow-hidden rounded-3xl bg-zinc-900"
+      // Edge to edge, as the person took it: no inset, corners or frame.
+      className="overflow-hidden bg-black"
       onLayout={onWidth ? (event) => onWidth(event.nativeEvent.layout.width) : undefined}
     >
       {children}

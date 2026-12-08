@@ -1,5 +1,7 @@
 import { eventEndsAt } from "@/shared/utils/event-days";
-import VerifiedName from "@/shared/components/verified-name/verified-name.component";
+import { boostedFirst } from "@/shared/utils/boosted-first";
+import { PerformerCard, PlannerCard, VenueCard } from "./discovery-cards";
+import PerformerPodium from "./performer-podium";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { BRAND } from "@/shared/utils/brand-colors";
 import {
@@ -25,7 +27,6 @@ import {
   startOfDay,
   startOfWeek
 } from "date-fns";
-import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import TextComponent from "@/shared/components/text/text.component";
 import EventTicketCard, { TICKET_LIST_BACKGROUND } from "./event-ticket-card";
 import ExploreFilterSheet, {
@@ -49,7 +50,6 @@ import { SponsoredRail } from "./sponsored";
 import EventOptionsSheet, { TEventOptionsTarget } from "./event-options.sheet";
 import LiveEventDetailScreen from "./event-detail.screen";
 import {
-  PerformerAvatar,
   PerformerChartScreen,
   PerformerProfileScreen,
   PlannerDetailScreen,
@@ -69,7 +69,6 @@ import {
   useLivePlanners,
   useLiveVenues,
   CHART_REGIONS,
-  PERFORMER_TYPE_LABELS,
   TLivePerformer,
   TLiveLocation
 } from "./live-api";
@@ -147,14 +146,6 @@ const rangeFilters = (when: TWhen) => {
   return { startDate: start.toISOString(), endDate: end.toISOString() };
 };
 
-const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
-
 /* ------------------------------ Small parts ----------------------------- */
 
 const Chip = ({
@@ -192,26 +183,6 @@ const Chip = ({
       {label}
     </TextComponent>
   </Pressable>
-);
-
-const PinIcon = () => (
-  <Svg width={12} height={12} viewBox="0 0 24 24">
-    <Path
-      d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"
-      fill="none"
-      stroke="#71717a"
-      strokeWidth={2}
-      strokeLinejoin="round"
-    />
-    <Circle
-      cx="12"
-      cy="10"
-      r="2.5"
-      fill="none"
-      stroke="#71717a"
-      strokeWidth={2}
-    />
-  </Svg>
 );
 
 /**
@@ -290,43 +261,6 @@ const SectionEmpty = ({ text, onPlace }: { text: string; onPlace: () => void }) 
 );
 
 /** A venue as the app's photo tile, its name over the picture. */
-const VenueTile = ({
-  venue,
-  onPress
-}: {
-  venue: TLiveVenue;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`See events at ${venue.name}`}
-    className="h-[200px] w-[200px] overflow-hidden rounded-3xl bg-[#eef6ff]"
-  >
-    {!!venue.images?.[0] && (
-      <CustomImage
-        className="size-full"
-        imageClassName="size-full"
-        source={{ uri: venue.images[0] }}
-        contentFit="cover"
-      />
-    )}
-    <LinearGradient
-      colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.65)"]}
-      className="absolute inset-x-0 bottom-0 h-20 justify-end px-3 pb-2.5"
-    >
-      <TextComponent numberOfLines={1} className="text-sm font-bold text-white">
-        {venue.name}
-      </TextComponent>
-      {!!venue.totalAvailableSeat && (
-        <TextComponent className="text-[11px] text-white/80">
-          {venue.totalAvailableSeat.toLocaleString()} seats
-        </TextComponent>
-      )}
-    </LinearGradient>
-  </Pressable>
-);
-
 type TPlanner = {
   name: string;
   count: number;
@@ -334,113 +268,6 @@ type TPlanner = {
   /** The organiser's user id, when the api gives it. */
   organizerId?: string;
 };
-
-/** An organiser, from their own events: a cover, their name and what's coming. */
-const PlannerTile = ({
-  planner,
-  onPress
-}: {
-  planner: TPlanner;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`See events by ${planner.name}`}
-    className="w-[230px] overflow-hidden rounded-3xl border border-black/5 bg-white"
-  >
-    <View className="h-[120px] w-full bg-[#eef6ff]">
-      {!!planner.image && (
-        <CustomImage
-          className="size-full"
-          imageClassName="size-full"
-          source={{ uri: planner.image }}
-          contentFit="cover"
-        />
-      )}
-    </View>
-    <View className="flex-row items-center gap-2 px-3 py-3">
-      <LinearGradient
-        colors={[BLUE, ACCENT]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        className="size-9 items-center justify-center rounded-full"
-      >
-        <TextComponent className="text-xs font-bold text-white">
-          {initialsOf(planner.name)}
-        </TextComponent>
-      </LinearGradient>
-      <View className="flex-1">
-        <TextComponent
-          numberOfLines={1}
-          className="text-sm font-bold text-zinc-950"
-        >
-          {planner.name}
-        </TextComponent>
-        <TextComponent className="text-[11px] text-zinc-500">
-          {planner.count} upcoming {planner.count === 1 ? "event" : "events"}
-        </TextComponent>
-      </View>
-    </View>
-  </Pressable>
-);
-
-const VenueCard = ({
-  venue,
-  onPress
-}: {
-  venue: TLiveVenue;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`See events at ${venue.name}`}
-    className="mx-4 mb-5 overflow-hidden rounded-3xl border border-black/5 bg-white"
-  >
-    <View className="aspect-[16/9] w-full bg-[#eef6ff]">
-      {!!venue.images?.[0] && (
-        <CustomImage
-          className="size-full"
-          imageClassName="size-full"
-          source={{ uri: venue.images[0] }}
-          contentFit="cover"
-        />
-      )}
-    </View>
-    <View className="gap-1 px-5 py-4">
-      <TextComponent
-        numberOfLines={1}
-        className="text-base font-semibold text-zinc-950"
-      >
-        {venue.name}
-      </TextComponent>
-      {!!venue.address && (
-        <View className="flex-row items-center gap-1">
-          <PinIcon />
-          <TextComponent
-            numberOfLines={1}
-            className="flex-1 text-sm text-zinc-500"
-          >
-            {venue.address}
-          </TextComponent>
-        </View>
-      )}
-      <View className="mt-1 flex-row gap-3">
-        {!!venue.totalAvailableSeat && (
-          <TextComponent className="text-xs text-zinc-500">
-            {venue.totalAvailableSeat.toLocaleString()} seats
-          </TextComponent>
-        )}
-        {!!venue.rating && (
-          <TextComponent className="text-xs text-zinc-500">
-            ★ {venue.rating.toFixed(1)}
-          </TextComponent>
-        )}
-      </View>
-    </View>
-  </Pressable>
-);
 
 /** A horizontal rail that only shows when it has something real in it. */
 function Rail<T>({
@@ -466,43 +293,6 @@ function Rail<T>({
 }
 
 /* --------------------------------- Screen -------------------------------- */
-
-/** A charting performer in the browse rail, with their place on the chart. */
-const PerformerRailCard = ({
-  performer,
-  onPress
-}: {
-  performer: TLivePerformer;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel={`Number ${performer.rank}, ${performer.name}`}
-    className="w-[150px] items-center gap-2 rounded-3xl border border-black/5 bg-white px-3 pb-4 pt-5"
-  >
-    <View>
-      <PerformerAvatar performer={performer} size={104} />
-      <View
-        className="absolute -left-1 -top-1 size-8 items-center justify-center rounded-full border-2 border-white"
-        style={{ backgroundColor: INK }}
-      >
-        <TextComponent className="text-xs font-bold text-white">
-          {performer.rank}
-        </TextComponent>
-      </View>
-    </View>
-    <VerifiedName
-      name={performer.name}
-      verified={performer.isVerified}
-      className="text-base font-bold text-zinc-950"
-    />
-    <TextComponent numberOfLines={1} className="text-xs text-zinc-500">
-      {PERFORMER_TYPE_LABELS[performer.type]}
-      {performer.country ? ` · ${performer.country}` : ""}
-    </TextComponent>
-  </Pressable>
-);
 
 /** The phone's region (e.g. "NG" from en-NG), to put local places first. */
 const deviceRegion = (() => {
@@ -671,7 +461,8 @@ const LiveExploreScreen = ({
       city: location ? location.city : isFiltering ? undefined : place?.city,
       ...(trendingOnly ? { isTrending: "true" as const } : {}),
       ...(savedOnly ? { isFavorite: "true" as const } : {}),
-      ...(past ? { status: "PAST" as const } : {}),
+      // What's still to come, soonest first; Past and Saved show their own.
+      ...(past ? { status: "PAST" as const } : savedOnly ? {} : { status: "UPCOMING" as const }),
       ...(when === undefined ? {} : rangeFilters(when))
     }),
     // dayKey keeps the date range current past midnight.
@@ -784,11 +575,11 @@ const LiveExploreScreen = ({
     (query.data?.pages ?? []).flatMap((page) => page.events);
   const eventItems = useMemo(() => {
     const all = visible(flat(events));
-    return planner
-      ? all.filter((event) => event.organizerName === planner)
-      : all;
+    if (planner) return all.filter((event) => event.organizerName === planner);
+    // Browsing, boosted events come first, as on the web.
+    return isFiltering ? all : boostedFirst(all);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events.data, planner, hiddenEventIds]);
+  }, [events.data, planner, hiddenEventIds, isFiltering]);
   const todayItems = useMemo(() => visible(flat(today)), [today.data, hiddenEventIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const weekItems = useMemo(() => visible(flat(thisWeek)), [thisWeek.data, hiddenEventIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const trendingItems = useMemo(() => visible(flat(trending)), [trending.data, hiddenEventIds]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -826,8 +617,8 @@ const LiveExploreScreen = ({
         organizerId: planner.id
       }));
 
-  // Happening today, or this week when nothing is on today.
-  const soonItems = todayItems.length ? todayItems : weekItems;
+  // Happening today, or this week when nothing is on today; boosted first.
+  const soonItems = boostedFirst(todayItems.length ? todayItems : weekItems);
   const soonTitle = todayItems.length
     ? "Happening today"
     : "Happening this week";
@@ -1071,9 +862,11 @@ const LiveExploreScreen = ({
   );
 
   // A rail's event: the home feed's ticket card, with the same dots.
-  const railCard = (event: TLiveEvent) => (
+  const railCard = (event: TLiveEvent, rank?: number) => (
     <EventTicketCard
       width={railCardWidth}
+      rank={rank}
+      sponsored={event.boosted}
       eventId={event.id}
       name={event.name}
       date={event.date}
@@ -1082,6 +875,7 @@ const LiveExploreScreen = ({
       category={event.category?.name}
       place={eventPlace(event)}
       momentum={event.momentum}
+      happeningNow={event.happeningNow}
       onPress={() => onOpenEvent(event.id)}
       onMore={() => openCardOptions(event)}
     />
@@ -1100,7 +894,7 @@ const LiveExploreScreen = ({
           onAction={soonItems.length ? () => setWhen(todayItems.length ? "today" : "week") : undefined}
         />
         {soonItems.length ? (
-          <Rail items={soonItems} keyOf={(event) => event.id} render={railCard} />
+          <Rail items={soonItems} keyOf={(event) => event.id} render={(event) => railCard(event)} />
         ) : browsing(today) || browsing(thisWeek) ? (
           <ActivityIndicator color={BLUE} className="py-6" />
         ) : (
@@ -1115,7 +909,11 @@ const LiveExploreScreen = ({
           onAction={trendingItems.length ? () => setTrendingOnly(true) : undefined}
         />
         {trendingItems.length ? (
-          <Rail items={trendingItems} keyOf={(event) => event.id} render={railCard} />
+          <Rail
+            items={trendingItems}
+            keyOf={(event) => event.id}
+            render={(event) => railCard(event, trendingItems.indexOf(event) + 1)}
+          />
         ) : browsing(trending) ? (
           <ActivityIndicator color={BLUE} className="py-6" />
         ) : (
@@ -1131,16 +929,8 @@ const LiveExploreScreen = ({
             action="View charts"
             onAction={() => push({ kind: "chart" })}
           />
-          <Rail
-            items={chartItems}
-            keyOf={(item) => item.id}
-            render={(item) => (
-              <PerformerRailCard
-                performer={item}
-                onPress={() => push({ kind: "performer", id: item.id })}
-              />
-            )}
-          />
+          {/* The top three on the podium; View charts has the rest. */}
+          <PerformerPodium performers={chartItems} onOpen={(id) => push({ kind: "performer", id })} />
         </View>
       )}
       <View>
@@ -1155,7 +945,7 @@ const LiveExploreScreen = ({
             items={venueItems.slice(0, 10)}
             keyOf={(item) => item.id}
             render={(item) => (
-              <VenueTile venue={item} onPress={() => openVenue(item)} />
+              <VenueCard venue={item} width={railCardWidth} onPress={() => openVenue(item)} />
             )}
           />
         ) : venues.isLoading ? (
@@ -1174,8 +964,9 @@ const LiveExploreScreen = ({
             items={planners}
             keyOf={(item) => item.name}
             render={(item) => (
-              <PlannerTile
-                planner={item}
+              <PlannerCard
+                planner={{ id: item.organizerId, name: item.name, image: item.image, upcomingEvents: item.count }}
+                width={railCardWidth}
                 onPress={() =>
                   push({ kind: "planner", name: item.name, organizerId: item.organizerId })
                 }
@@ -1484,36 +1275,12 @@ const LiveExploreScreen = ({
           keyExtractor={(item) => item.id}
           refreshing={performers.isRefetching}
           ListFooterComponent={footer(performers.isFetchingNextPage)}
+          numColumns={2}
+          columnWrapperStyle={{ gap: 12, paddingHorizontal: 16, marginBottom: 12 }}
           renderItem={({ item }) => (
-            <Pressable
-              onPress={() => push({ kind: "performer", id: item.id })}
-              accessibilityRole="button"
-              className="mx-4 mb-3 flex-row items-center gap-4 rounded-3xl border border-black/5 bg-white p-4"
-            >
-              <PerformerAvatar performer={item} size={64} />
-              <View className="flex-1 gap-0.5">
-                <TextComponent
-                  numberOfLines={1}
-                  className="text-base font-bold text-zinc-950"
-                >
-                  {item.name}
-                </TextComponent>
-                <TextComponent
-                  numberOfLines={1}
-                  className="text-sm text-zinc-500"
-                >
-                  {PERFORMER_TYPE_LABELS[item.type]}
-                  {item.country ? ` · ${item.country}` : ""}
-                </TextComponent>
-                <TextComponent
-                  className="text-xs font-semibold"
-                  style={{ color: BLUE }}
-                >
-                  {item.upcomingEventsCount} upcoming{" "}
-                  {item.upcomingEventsCount === 1 ? "event" : "events"}
-                </TextComponent>
-              </View>
-            </Pressable>
+            <View style={{ flex: 1, maxWidth: "50%" }}>
+              <PerformerCard performer={item} onPress={() => push({ kind: "performer", id: item.id })} />
+            </View>
           )}
         />
       </>
@@ -1609,6 +1376,7 @@ const LiveExploreScreen = ({
         renderItem={({ item }) => (
           <EventTicketCard
             eventId={item.id}
+            sponsored={item.boosted}
             name={item.name}
             date={item.date}
             timezone={item.timezone}
@@ -1616,6 +1384,7 @@ const LiveExploreScreen = ({
             category={item.category?.name}
             place={eventPlace(item)}
             momentum={item.momentum}
+            happeningNow={item.happeningNow}
             // An ended event: what people who were there posted.
             crowd={eventEndsAt(item) < new Date() ? { count: item.crowdPosts ?? 0, previews: item.crowdPreviews ?? [] } : null}
             onPress={() => onOpenEvent(item.id)}

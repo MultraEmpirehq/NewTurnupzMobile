@@ -1,7 +1,8 @@
 import React, { memo, useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Path, Svg } from "react-native-svg";
+import ClipPlayer from "@/shared/components/video/clip-player";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import TextComponent from "@/shared/components/text/text.component";
 import SafeModal from "@/shared/components/modals/safe-modal";
@@ -109,13 +110,20 @@ const Viewer = ({ eventId, item, onClose }: { eventId: string; item: THighlight 
       <View className="flex-1 justify-center bg-black">
         {!!item && (
           <>
-            <CustomImage
-              className="w-full"
-              imageClassName="size-full"
-              source={{ uri: item.url }}
-              contentFit="contain"
-              style={{ height: "75%" }}
-            />
+            {item.type === "video" ? (
+              // Plays here, in the app.
+              <View className="w-full" style={{ height: "75%" }}>
+                <ClipPlayer uri={item.url} controls fit="contain" />
+              </View>
+            ) : (
+              <CustomImage
+                className="w-full"
+                imageClassName="size-full"
+                source={{ uri: item.url }}
+                contentFit="contain"
+                style={{ height: "75%" }}
+              />
+            )}
             <View className="flex-row items-center justify-between px-5 pt-4">
               <TextComponent numberOfLines={2} className="mr-3 flex-1 text-sm text-white/80">
                 {[item.by, item.caption].filter(Boolean).join(" · ") || "From the organiser"}
@@ -333,10 +341,7 @@ const EventHighlights = ({ eventId, eventName, isPast }: { eventId: string; even
   const [adding, setAdding] = useState(false);
   if (!data?.over) return null;
 
-  const open = (item: THighlight) => {
-    if (item.type === "video") void Linking.openURL(item.url);
-    else setViewing(item);
-  };
+  const open = (item: THighlight) => setViewing(item);
   const showAdd = data.crowdOpen && (!signedIn || !!data.me?.canAdd);
   const addPhotos = () => (signedIn ? setAdding(true) : onError("Sign in to add your photos."));
 

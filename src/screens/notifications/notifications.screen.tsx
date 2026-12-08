@@ -1,6 +1,8 @@
 import React, { memo, useMemo, useState } from "react";
 import { useOpenChatStore } from "@/shared/stores/open-chat.store";
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { webUrl } from "@/screens/organiser/web-only.sheet";
+import { legalPath } from "@/shared/components/legal/legal-updates.sheet";
 import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import TextComponent from "@/shared/components/text/text.component";
@@ -277,6 +279,9 @@ const NotificationsScreen = ({
       // The event page opens this post as soon as it has loaded.
       openPostWhenReady(item.data.postId);
       onOpenEvent(item.eventId);
+    } else if (item.data?.action === "open_legal" && typeof item.data.slug === "string") {
+      // Updated terms: read on the website; the app asks to accept them.
+      void Linking.openURL(webUrl(legalPath(item.data.slug))).catch(() => undefined);
     } else if (item.data?.action === "open_chat" && typeof item.data.chatId === "string") {
       openChatWhenReady(item.data.chatId);
       onOpenMessages();

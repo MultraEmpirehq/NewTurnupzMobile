@@ -1,7 +1,8 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { FlatList, Linking, Pressable, useWindowDimensions, View } from "react-native";
+import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Path, Svg } from "react-native-svg";
+import ClipPlayer from "@/shared/components/video/clip-player";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import TextComponent from "@/shared/components/text/text.component";
@@ -129,13 +130,21 @@ export const MediaViewer = ({
               onMomentumScrollEnd={(event) =>
                 setAt(Math.round(event.nativeEvent.contentOffset.x / width))
               }
-              renderItem={({ item }) => {
+              renderItem={({ item, index: i }) => {
                 const video = isVideo(item);
+                // The video on show plays here, in the app.
+                if (video && i === at) {
+                  return (
+                    <View style={{ width, height: height * 0.8 }}>
+                      <ClipPlayer uri={item.url} controls fit="contain" />
+                    </View>
+                  );
+                }
                 const poster = video ? posterFor(item.url) : item.url;
                 return (
                   <Pressable
                     disabled={!video}
-                    onPress={() => void Linking.openURL(item.url)}
+                    onPress={() => setAt(i)}
                     style={{ width, height: height * 0.8 }}
                     className="items-center justify-center"
                   >

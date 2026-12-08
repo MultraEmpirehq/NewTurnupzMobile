@@ -8,7 +8,10 @@ import TextComponent from "@/shared/components/text/text.component";
 import { BRAND } from "@/shared/utils/brand-colors";
 import { PostActions } from "@/screens/profile/post-social";
 import { EventPill, PostPhotoFrame, PostViewerHeader } from "@/screens/profile/post-parts";
-import { TCircle, taggedLine, useProfilePosts } from "@/screens/profile/posts-api";
+import { recordPostView, TCircle, TPost, taggedLine, usePostViewers, useProfilePosts } from "@/screens/profile/posts-api";
+import PostViewersSheet from "@/screens/profile/post-viewers.sheet";
+import PostSettingsScreen from "@/screens/profile/post-settings.screen";
+import PostOptionsSheet from "@/screens/profile/post-options.sheet";
 import ReportPostSheet from "@/screens/profile/report-post.sheet";
 
 /**
@@ -42,6 +45,16 @@ const PersonPostsViewer = ({
   useEffect(() => setIndex(0), [person?.id]);
   const page = pages[Math.min(index, Math.max(0, pages.length - 1))];
   const [reporting, setReporting] = useState<string | null>(null);
+  const [optionsFor, setOptionsFor] = useState<TPost | null>(null);
+  const [viewersFor, setViewersFor] = useState<string | null>(null);
+  const [settingsFor, setSettingsFor] = useState<TPost | null>(null);
+  // Opening someone else's post puts you in its "Seen by".
+  const shownId = page?.post.id;
+  const shownMine = page?.post.mine;
+  const viewers = usePostViewers(shownMine ? (shownId ?? null) : null);
+  useEffect(() => {
+    if (shownId && !shownMine) void recordPostView(shownId);
+  }, [shownId, shownMine]);
   const next = () => (index < pages.length - 1 ? setIndex(index + 1) : onClose());
   const back = () => setIndex(Math.max(0, index - 1));
 
@@ -68,7 +81,8 @@ const PersonPostsViewer = ({
                   }
                 : undefined
             }
-            onMore={page && !page.post.mine ? () => setReporting(page.post.id) : undefined}
+            // Your own post: straight to Post settings; someone else's: mute or report.
+            onMore={page ? () => (page.post.mine ? setSettingsFor(page.post) : setOptionsFor(page.post)) : undefined}
             onClose={onClose}
           />
         )}
@@ -79,6 +93,8 @@ const PersonPostsViewer = ({
           <TextComponent className="mt-24 text-center text-sm text-white/70">No posts yet.</TextComponent>
         ) : (
           <>
+            {/* The post in the middle of the screen; its actions at the bottom. */}
+            <View className="flex-1 justify-center">
             <PostPhotoFrame>
               <View style={{ aspectRatio: 4 / 5 }}>
                 {page.media.type === "video" ? (
@@ -103,8 +119,14 @@ const PersonPostsViewer = ({
                 )}
               </View>
             </PostPhotoFrame>
+            </View>
             {/* Keyed by post so the like and comments follow the post on show. */}
-            <PostActions key={page.post.id} post={page.post} dark>
+            <PostActions
+              key={page.post.id}
+              post={page.post}
+              dark
+              viewers={page.post.mine ? { count: viewers.data?.views ?? 0, onPress: () => setViewersFor(page.post.id) } : undefined}
+            >
               {!!page.post.caption && <TextComponent className="text-[15px] leading-5 text-white">{page.post.caption}</TextComponent>}
               {page.post.tags.length > 0 && <TextComponent className="text-xs font-semibold text-white/70">{taggedLine(page.post.tags)}</TextComponent>}
             </PostActions>
@@ -112,6 +134,17 @@ const PersonPostsViewer = ({
         )}
       </View>
       <ReportPostSheet postId={reporting} onClose={() => setReporting(null)} />
+      <PostViewersSheet
+        postId={viewersFor}
+        onClose={() => setViewersFor(null)}
+        onOpenPerson={(username) => {
+          setViewersFor(null);
+          onClose();
+          onOpenPerson(username);
+        }}
+      />
+      <PostSettingsScreen visible={!!settingsFor} post={settingsFor} onClose={() => setSettingsFor(null)} onDeleted={onClose} />
+      <PostOptionsSheet post={optionsFor} onClose={() => setOptionsFor(null)} onReport={setReporting} onGone={onClose} />
     </SafeModal>
   );
 };

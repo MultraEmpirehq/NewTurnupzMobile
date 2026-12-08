@@ -107,6 +107,7 @@ type TVerification = Partial<Omit<TForm, "dateOfBirth" | "plan" | "idIssuedOn" |
   rejectionReason?: string | null;
   needsMoreInfoMessage?: string | null;
   idDocumentDetails?: { id?: string } | null;
+  businessDocumentDetails?: { id?: string } | null;
   idNumberLast4?: string | null;
 };
 
@@ -391,6 +392,9 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
   const [busy, setBusy] = useState(false);
   const [idPhoto, setIdPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [idDocumentId, setIdDocumentId] = useState<string | undefined>();
+  // A business's registration document: its own photo, separate from the ID.
+  const [bizPhoto, setBizPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [bizDocumentId, setBizDocumentId] = useState<string | undefined>();
   const [pickingDate, setPickingDate] = useState(false);
   // The ID's issue or expiry date being picked.
   const [pickingIdDate, setPickingIdDate] = useState<"idIssuedOn" | "idExpiresOn" | null>(null);
@@ -431,6 +435,7 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
       bankCode: saved?.bankCode ?? current.bankCode
     }));
     if (saved?.idDocumentDetails?.id) setIdDocumentId(saved.idDocumentDetails.id);
+    if (saved?.businessDocumentDetails?.id) setBizDocumentId(saved.businessDocumentDetails.id);
   }, [visible, verification.isLoading, verification.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const payoutCountry = PAYOUT_COUNTRIES.find((item) => item.name === form.payoutCountry);
@@ -493,6 +498,7 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
       if (!form.authorizedRepresentative.trim()) return "Enter who can act for the business";
       if (!form.representativeRole) return "Choose your role in the business";
       if (!form.businessDocumentType) return "Choose the document that proves the business exists";
+      if (!bizPhoto && !bizDocumentId) return "Add a photo of the registration document";
       if (form.businessAddress.trim().length < 5) return "Enter the business address";
     }
     if (step === "payout") {
@@ -509,21 +515,32 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
   };
 
   /** The photo goes up first, the application then points at it. */
-  const uploadId = async () => {
-    if (!idPhoto) return idDocumentId;
-    const type = idPhoto.mimeType || "image/jpeg";
-    const name = idPhoto.fileName || `id.${type.split("/")[1] || "jpg"}`;
+  const uploadPhoto = async (photo: ImagePicker.ImagePickerAsset, purpose: string, prefix: string) => {
+    const type = photo.mimeType || "image/jpeg";
+    const name = photo.fileName || `${prefix}.${type.split("/")[1] || "jpg"}`;
     const body = new FormData();
-    if (Platform.OS === "web") body.append("file", await (await fetch(idPhoto.uri)).blob(), name);
-    else body.append("file", { uri: idPhoto.uri, name, type } as unknown as Blob);
-    body.append("purpose", "ID_DOCUMENT");
+    if (Platform.OS === "web") body.append("file", await (await fetch(photo.uri)).blob(), name);
+    else body.append("file", { uri: photo.uri, name, type } as unknown as Blob);
+    body.append("purpose", purpose);
     const { data } = await postData<FormData, { id: string }>("/attachment", body, {
       headers: { "Content-Type": "multipart/form-data" }
     });
     const id = data?.data?.id;
     if (!id) throw new Error("Upload failed");
+    return id;
+  };
+  const uploadId = async () => {
+    if (!idPhoto) return idDocumentId;
+    const id = await uploadPhoto(idPhoto, "ID_DOCUMENT", "id");
     setIdDocumentId(id);
     setIdPhoto(null);
+    return id;
+  };
+  const uploadBusinessDocument = async () => {
+    if (!bizPhoto) return bizDocumentId;
+    const id = await uploadPhoto(bizPhoto, "SUPPORTING_DOCUMENT", "business-document");
+    setBizDocumentId(id);
+    setBizPhoto(null);
     return id;
   };
 
@@ -558,6 +575,7 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
         authorizedRepresentative: form.authorizedRepresentative.trim(),
         representativeRole: form.representativeRole || undefined,
         businessDocumentType: form.businessDocumentType || undefined,
+        businessDocumentId: await uploadBusinessDocument(),
         ...(form.taxId.trim() ? { taxId: form.taxId.trim() } : {})
       };
     }
@@ -618,6 +636,10 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
   const pickId = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
     if (!result.canceled && result.assets?.[0]) setIdPhoto(result.assets[0]);
+  };
+  const pickBusinessDocument = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.85 });
+    if (!result.canceled && result.assets?.[0]) setBizPhoto(result.assets[0]);
   };
 
   const web = (path: string) => void Linking.openURL(`${(WEB_APP_URL ?? "https://turnupz.app").replace(/\/$/, "")}${path}`);
@@ -782,6 +804,31 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
             <InputFieldComponent label="Registration number" placeholder="e.g. RC 1234567" value={form.businessRegistrationNumber} onChangeText={set("businessRegistrationNumber")} />
             <InputFieldComponent label="Tax ID (optional)" value={form.taxId} onChangeText={set("taxId")} />
             <ChoiceChips label="Registration document" options={BUSINESS_DOCUMENT_TYPES} value={form.businessDocumentType} onChange={set("businessDocumentType")} />
+            <Pressable
+              onPress={() => void pickBusinessDocument()}
+              accessibilityRole="button"
+              accessibilityLabel={bizPhoto || bizDocumentId ? "Replace the registration document" : "Add a photo of the registration document"}
+              className="flex-row items-center gap-3 rounded-xl border border-dashed border-black/20 p-3"
+            >
+              {bizPhoto ? (
+                <Image source={{ uri: bizPhoto.uri }} style={{ width: 64, height: 64, borderRadius: 10 }} accessibilityIgnoresInvertColors />
+              ) : (
+                <View className="size-16 items-center justify-center rounded-xl" style={{ backgroundColor: BRAND.blueTint }}>
+                  <Icon name={bizDocumentId ? "check" : "id"} color={BRAND.blueDeep} size={28} />
+                </View>
+              )}
+              <View className="flex-1">
+                <TextComponent className="text-base font-bold text-zinc-950">
+                  {bizPhoto ? "Photo added" : bizDocumentId ? "Document on file" : "Add a photo of it"}
+                </TextComponent>
+                <TextComponent className="mt-0.5 text-sm font-semibold" style={{ color: BRAND.blueDeep }}>
+                  {bizPhoto || bizDocumentId ? "Tap to replace" : "Choose from your photos"}
+                </TextComponent>
+              </View>
+            </Pressable>
+            <TextComponent className="-mt-1 text-xs leading-4 text-zinc-500">
+              The document you chose above. Only our verification team sees it.
+            </TextComponent>
           </Section>
           <Section title="Contact">
             <InputFieldComponent label="Authorised representative" placeholder="Your full name, as on your ID" value={form.authorizedRepresentative} onChangeText={set("authorizedRepresentative")} />

@@ -1,6 +1,7 @@
 import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
 import BadgeCheckIcon from "@/shared/assets/icons/badge-check.icon";
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
+import TicketTransferCard from "./ticket-transfer-card";
 import React, { memo, useMemo, useState } from "react";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import {
@@ -328,11 +329,22 @@ const ChatThreadScreen = ({
   });
 
   const renderMessage = (message: TLiveChatMessage) => {
+    // A note from the team (a support chat marked resolved): centred, not a bubble.
+    if (message.metadata?.notice === "support_resolved") {
+      return (
+        <View key={message.id} className="my-2 items-center px-6">
+          <TextComponent className="rounded-full bg-zinc-100 px-3 py-1 text-center text-xs text-zinc-500">
+            {message.body}
+          </TextComponent>
+        </View>
+      );
+    }
     const mine = message.senderId === myId;
     const fromOrganiser = message.senderRole === "vendor" || message.kind === "event-update";
     const image = message.attachmentDetails?.url || (message.kind === "image" ? message.assetUrl : null);
     const shared = message.metadata?.sharedEvent;
     const sharedPost = message.metadata?.sharedPost;
+    const ticketTransfer = message.metadata?.ticketTransfer;
     const caption = image && message.body === "Photo" ? null : message.body;
 
     // In a group, the organiser's posts are updates for everyone: a dark card.
@@ -364,6 +376,11 @@ const ChatThreadScreen = ({
           {!!shared && (
             <View className="mb-1">
               <SharedEventCard event={shared} onPress={onOpenEvent ? () => onOpenEvent(shared.id) : undefined} />
+            </View>
+          )}
+          {!!ticketTransfer?.transferId && (
+            <View className="mb-1">
+              <TicketTransferCard transfer={ticketTransfer} myId={myId} />
             </View>
           )}
           {!!sharedPost && (

@@ -4,7 +4,7 @@ import { createMMKV } from "react-native-mmkv";
 import useUserStore from "@/shared/stores/user.store";
 import { rememberServerTime } from "@/shared/utils/live-code";
 import { useScreenActive } from "@/shared/hooks/use-screen-active";
-import { deleteData, getData, patchData, postData } from "@/api";
+import { deleteData, getData, patchData, postData, putData } from "@/api";
 import {
   TTransferRecipient,
   recipientBody
@@ -71,6 +71,9 @@ export type TLiveEvent = {
   image?: string;
   /** The organiser's optional 4:5 phone cover; the banner is used without one. */
   mobileImage?: string | null;
+  /** Attendees' average stars, once at least 5 have rated; null before. */
+  rating?: number | null;
+  ratingCount?: number;
   /** Posts from people who were there, and up to three of their photos. */
   crowdPosts?: number;
   crowdPreviews?: string[];
@@ -97,6 +100,10 @@ export type TLiveEvent = {
   saleMethod?: "on_turnup" | "register" | "external_link" | string;
   /** The optional 3D ticket view's layout; null: the list only. */
   venueLayout?: string | null;
+  /** Boosted onto Explore right now. */
+  boosted?: boolean;
+  /** Started and still on: "Happening now", ticket sales closed. */
+  happeningNow?: boolean;
   ticketUrl?: string;
   status?: string;
   isOwner?: boolean;
@@ -135,6 +142,9 @@ export type TLiveTicket = {
   dayIds?: string[];
   /** Its area in the event's 3D view. */
   zone?: string | null;
+  /** Numbered seats: rows × seats in each row (see shared/utils/seating). */
+  seatRows?: number | null;
+  seatsPerRow?: number | null;
 };
 
 export type TLiveOrder = {
@@ -157,6 +167,9 @@ export type TLiveUserTicket = {
   status?: string;
   checkedInAt?: string | null;
   currentHolderName?: string;
+  /** Its numbered seat ("C12") and in words ("Row C · Seat 12"). */
+  seat?: string | null;
+  seatLabel?: string | null;
   ticket?: TLiveTicket & {
     event?: TLiveEvent;
     transferable?: boolean;
@@ -300,6 +313,8 @@ export type TLivePerformerSummary = {
   isVerified?: boolean;
   /** Top of the bill; an event or a day can have several. */
   isHeadliner?: boolean;
+  /** Their place on the world chart, when they're on it. */
+  rank?: number;
 };
 
 export type TLivePerformer = TLivePerformerSummary & {
@@ -308,8 +323,6 @@ export type TLivePerformer = TLivePerformerSummary & {
   country?: string | null;
   website?: string | null;
   upcomingEventsCount: number;
-  /** Position on a chart, when it came from one. */
-  rank?: number;
 };
 
 export const PERFORMER_TYPE_LABELS: Record<TPerformerType, string> = {
@@ -441,9 +454,47 @@ export type TLiveVenue = {
   id: string;
   name: string;
   address?: string;
+  city?: string;
+  country?: string;
   totalAvailableSeat?: number;
-  rating?: number;
+  /** Attendees' average stars, once at least 5 have rated; null before. */
+  rating?: number | null;
+  ratingCount?: number;
   images?: string[];
+  /** Published events still to come there. */
+  upcomingEvents?: number;
+};
+
+export type TRatingTarget = "event" | "venue";
+export type TMyRatings = {
+  /** Was there (scanned in, not refunded), and the event is over (up to 30 days). */
+  canRate: boolean;
+  event: { name: string; stars: number | null };
+  venue: { id: string; name: string; stars: number | null } | null;
+};
+
+/** Can I rate this event and its venue, and what did I give each. */
+export const useMyRatings = (eventId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["ratings", eventId],
+    enabled: enabled && !!eventId,
+    retry: false,
+    queryFn: async () => (await getData<TMyRatings>(`/ratings/${eventId}`)).data?.data ?? null
+  });
+
+/** Gives (or changes) my stars for the event or its venue. */
+export const useRate = (eventId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { target: TRatingTarget; stars: number }) =>
+      putData<typeof body, unknown>(`/ratings/${eventId}`, body),
+    onSuccess: (_, { target, stars }) => {
+      queryClient.setQueryData<TMyRatings | null>(["ratings", eventId], (old) =>
+        old && old[target] ? { ...old, [target]: { ...old[target]!, stars } } : old
+      );
+      void queryClient.invalidateQueries({ queryKey: target === "event" ? ["live-event", eventId] : ["live-venue"] });
+    }
+  });
 };
 
 export type TLivePlanner = {
@@ -538,6 +589,19 @@ export const fetchOrder = async (orderId: string) => {
   return data?.data;
 };
 
+/** A seated ticket's rows, seats per row and seats gone, refreshed while the buyer looks. */
+export const useTicketSeats = (eventId: string, ticketId: string) =>
+  useQuery({
+    queryKey: ["ticket-seats", eventId, ticketId],
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const { data } = await getData<{ rows: number; perRow: number; taken: string[] }>(
+        `/event/${eventId}/tickets/${ticketId}/seats`
+      );
+      return data.data;
+    }
+  });
+
 export const useCreateOrder = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -546,7 +610,7 @@ export const useCreateOrder = () => {
       ticketId?: string;
       quantity?: number;
       /** …or several for the same event. */
-      items?: { ticketId: string; quantity: number }[];
+      items?: { ticketId: string; quantity: number; seats?: string[] }[];
       /** Spend Turnupz Credit first; the rest goes to the payment page. */
       useCredit?: boolean;
       /** Pay with a saved card: charged straight away, no payment page. */
@@ -816,6 +880,20 @@ export type TSharedPost = {
   removed: boolean;
 };
 
+/** A ticket sent in a chat, with Accept and Decline. Only the server writes these. */
+export type TChatTicketTransfer = {
+  transferId: string;
+  toUserId: string;
+  eventId: string | null;
+  eventName: string;
+  ticketName: string;
+  eventDate: string | null;
+  timezone: string | null;
+  image: string | null;
+  place: string | null;
+  status: "pending" | "accepted" | "declined" | "cancelled" | "lapsed";
+};
+
 export type TSharedEvent = {
   id: string;
   name: string;
@@ -838,7 +916,7 @@ export type TLiveChatMessage = {
   attachmentDetails?: { url?: string | null } | null;
   body?: string | null;
   href?: string | null;
-  metadata?: { sharedEvent?: TSharedEvent; sharedPost?: TSharedPost } | null;
+  metadata?: { sharedEvent?: TSharedEvent; sharedPost?: TSharedPost; ticketTransfer?: TChatTicketTransfer; notice?: "support_resolved" } | null;
   /** Each emoji, how many reacted, and whether you did. */
   reactions?: { reaction: string; count: number; mine?: boolean }[];
   createdAt: string;

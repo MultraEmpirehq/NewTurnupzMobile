@@ -143,13 +143,37 @@ const LAYOUTS: Record<TVenueLayout, (scene: THREE.Scene) => Record<string, TBuil
 };
 
 
+/** A spot inside an area: 0 is the front row / left end, 1 the back / right. */
+export type TSeatSpot = { row: number; seat: number };
+
+/**
+ * Where a seat is in its area. Rows run back from the stage; in an area off
+ * to the side (booths, boxes) they run out from the middle of the room.
+ */
+const seatPoint = (box: THREE.Box3, spot: TSeatSpot) => {
+  const inset = (t: number) => 0.12 + t * 0.76;
+  const centre = box.getCenter(new THREE.Vector3());
+  const point = new THREE.Vector3(0, box.max.y, 0);
+  if (Math.abs(centre.x) > 8) {
+    const front = centre.x > 0 ? box.min.x : box.max.x;
+    const back = centre.x > 0 ? box.max.x : box.min.x;
+    point.x = THREE.MathUtils.lerp(front, back, inset(spot.row));
+    point.z = THREE.MathUtils.lerp(box.min.z, box.max.z, inset(spot.seat));
+  } else {
+    point.x = THREE.MathUtils.lerp(box.min.x, box.max.x, inset(spot.seat));
+    point.z = THREE.MathUtils.lerp(box.min.z, box.max.z, inset(spot.row));
+  }
+  return point;
+};
+
 export type TVenueScene = {
   rotate: (dx: number, dy: number) => void;
   zoom: (factor: number) => void;
   /** The area under a tap (in view points), or null. */
   pick: (x: number, y: number) => string | null;
   select: (zone: string | null) => void;
-  viewFrom: (zone: string | null) => void;
+  /** Stand in an area, or at one seat of it, facing the stage; null for the whole room. */
+  viewFrom: (zone: string | null, spot?: TSeatSpot | null) => void;
   dispose: () => void;
 };
 
@@ -184,7 +208,7 @@ export const createVenueScene = (
   scene.add(floor);
 
   const built = LAYOUTS[options.layout](scene);
-  const areas = new Map<string, { meshes: THREE.Mesh[]; eye: THREE.Vector3; color: string }>();
+  const areas = new Map<string, { meshes: THREE.Mesh[]; eye: THREE.Vector3; color: string; box: THREE.Box3 }>();
   for (const zone of options.zones) {
     const shape = built[zone.zone];
     if (!shape) continue;
@@ -198,7 +222,9 @@ export const createVenueScene = (
       }
       scene.add(object);
     });
-    areas.set(zone.zone, { meshes, eye: shape.eye, color });
+    const box = new THREE.Box3();
+    meshes.forEach((mesh) => box.expandByObject(mesh));
+    areas.set(zone.zone, { meshes, eye: shape.eye, color, box });
   }
   for (const [key, shape] of Object.entries(built)) {
     if (areas.has(key)) continue;
@@ -211,6 +237,14 @@ export const createVenueScene = (
       scene.add(object);
     });
   }
+
+  // "You're here": a glowing pin over a seat.
+  const pin = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 20, 14),
+    material("#00b2ff", { emissive: new THREE.Color("#00b2ff"), emissiveIntensity: 0.9 })
+  );
+  pin.visible = false;
+  scene.add(pin);
 
   const target = new THREE.Vector3(0, 1, 0);
   let theta = 0.55;
@@ -293,9 +327,16 @@ export const createVenueScene = (
         })
       );
     },
-    viewFrom: (zone) => {
+    viewFrom: (zone, spot) => {
       const area = zone ? areas.get(zone) : null;
-      if (area) {
+      pin.visible = false;
+      if (area && spot && !area.box.isEmpty()) {
+        inside = true;
+        const seat = seatPoint(area.box, spot);
+        pin.position.copy(seat).add(new THREE.Vector3(0, 0.5, 0));
+        pin.visible = true;
+        flyTo(seat.clone().add(new THREE.Vector3(0, 1.25, 0.6)), STAGE_LOOK);
+      } else if (area) {
         inside = true;
         flyTo(area.eye, STAGE_LOOK);
       } else {
