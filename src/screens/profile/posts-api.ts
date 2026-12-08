@@ -17,6 +17,8 @@ export type TPost = {
   hiddenFromEvent?: boolean;
   likes: number;
   comments: number;
+  /** Who the author lets comment; "off" hides the comment box. */
+  commentsFrom?: TPostCommenters;
   likedByMe: boolean;
   /** People tagged in it. */
   tags: { id: string; name: string; username: string | null }[];
@@ -148,3 +150,67 @@ export const usePostCircles = (enabled: boolean) =>
     // An older api without circles just shows none.
     retry: false
   });
+
+/* -------------------------------------------- who saw it, who sees them */
+
+export type TPostPerson = { id: string; name: string; username: string | null; image: string | null };
+
+/** You opened someone's post: they see you in "Seen by" (once; never on your own). */
+export const recordPostView = (id: string) => postData(`/posts/${id}/view`, {}).catch(() => undefined);
+
+/** Your post: who saw it and who liked it, likes first. */
+export const usePostViewers = (postId: string | null) =>
+  useQuery({
+    queryKey: ["posts", "viewers", postId],
+    enabled: !!postId,
+    queryFn: async () =>
+      (await getData<{ views: number; likes: number; people: (TPostPerson & { at: string; liked: boolean })[] }>(`/posts/${postId}/viewers`))
+        .data?.data ?? { views: 0, likes: 0, people: [] }
+  });
+
+/** Who can comment on your posts. */
+export type TPostCommenters = "everyone" | "following" | "off";
+
+export type TPostLists = {
+  audience: "followers" | "close_friends";
+  comments?: TPostCommenters;
+  closeFriends: TPostPerson[];
+  hidden: TPostPerson[];
+  muted: TPostPerson[];
+};
+export type TPostList = "close_friend" | "hidden" | "muted";
+
+/** Who sees your posts, and the people on each of your lists. */
+export const usePostPrivacy = (enabled = true) =>
+  useQuery({
+    queryKey: ["posts", "privacy"],
+    enabled,
+    queryFn: async () => (await getData<TPostLists>("/posts/privacy")).data?.data ?? null
+  });
+
+/** People who follow you, to pick from (q to search). */
+export const usePrivacyPeople = (q: string, enabled = true) =>
+  useQuery({
+    queryKey: ["posts", "privacy", "people", q],
+    enabled,
+    queryFn: async () => (await getData<TPostPerson[]>(`/posts/privacy/people?q=${encodeURIComponent(q)}`)).data?.data ?? []
+  });
+
+/** Change the setting or a list; the lists and circles refresh. */
+export const usePostPrivacyActions = () => {
+  const queryClient = useQueryClient();
+  const settle = (data?: TPostLists | null) => {
+    if (data) queryClient.setQueryData(["posts", "privacy"], data);
+    void queryClient.invalidateQueries({ queryKey: ["posts", "circles"] });
+  };
+  return {
+    setAudience: async (audience: TPostLists["audience"]) =>
+      settle((await patchData<{ audience: string }, TPostLists>("/posts/privacy", { audience })).data?.data),
+    setComments: async (comments: TPostCommenters) =>
+      settle((await patchData<{ comments: string }, TPostLists>("/posts/privacy", { comments })).data?.data),
+    add: async (list: TPostList, userId: string) =>
+      settle((await postData<Record<string, never>, TPostLists>(`/posts/privacy/${list}/${userId}`, {})).data?.data),
+    remove: async (list: TPostList, userId: string) =>
+      settle((await deleteData<TPostLists>(`/posts/privacy/${list}/${userId}`)).data?.data ?? undefined)
+  };
+};

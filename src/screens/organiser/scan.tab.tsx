@@ -379,6 +379,11 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
           <TextComponent className="mt-0.5 text-sm text-white">
             {[result.attendeeName, result.ticketCategory, result.dayName].filter(Boolean).join(" · ") || result.message}
           </TextComponent>
+          {!!(result.seat || result.area) && (
+            <TextComponent className="mt-1 text-lg font-extrabold text-white">
+              {[result.seat, result.area].filter(Boolean).join(" · ")}
+            </TextComponent>
+          )}
           {result.status === "already_checked_in" && !!result.checkedInAt && (
             <TextComponent className="mt-1 text-sm font-bold text-white">
               Checked in at {timeOf(result.checkedInAt)}

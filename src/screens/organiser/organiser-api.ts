@@ -211,6 +211,9 @@ export type TScanResult = {
   message: string;
   attendeeName?: string;
   ticketCategory?: string;
+  /** Where they sit or stand: "Row C · Seat 12", "Front pit". */
+  seat?: string | null;
+  area?: string | null;
   /** When it was first checked in, and by whom (for "already checked in"). */
   checkedInAt?: string | null;
   scannerEmail?: string | null;

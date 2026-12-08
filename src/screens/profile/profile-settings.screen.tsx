@@ -18,6 +18,7 @@ import {
   TextInput,
   View
 } from "react-native";
+import { usePhoneAlertsAllowed } from "@/shared/push/push";
 import Constants from "expo-constants";
 import { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -494,6 +495,7 @@ export const NotificationsPage = ({ onBack }: { onBack: () => void }) => {
   const queryClient = useQueryClient();
   const prefs = useNotificationPreferences();
   const value = prefs.data;
+  const phoneAllowed = usePhoneAlertsAllowed();
 
   const change = async (key: keyof TNotificationPreferences, next: boolean) => {
     if (!value) return;
@@ -515,14 +517,25 @@ export const NotificationsPage = ({ onBack }: { onBack: () => void }) => {
         )
       ) : (
         <>
-          <Section>
-            <Toggle
-              label={t("notificationSettings.push")}
-              hint={t("notificationSettings.pushHint")}
-              value={value.push}
-              onChange={(next) => void change("push", next)}
-              last
+          {/* Alerts on or off is the phone's own setting; this only shows it and opens it. */}
+          <Section title={t("notificationSettings.onThisPhone")}>
+            <Row
+              label={phoneAllowed === false ? t("notificationSettings.phoneOff") : t("notificationSettings.phoneOn")}
+              hint={phoneAllowed === false ? t("notificationSettings.phoneOffHint") : t("notificationSettings.phoneOnHint")}
+              value={t("notificationSettings.openPhoneSettings")}
+              onPress={() => void Linking.openSettings().catch(() => onError(t("settings.couldntOpen")))}
+              last={value.push}
             />
+            {/* Switched off inside Turnupz before this page left it to the phone. */}
+            {!value.push && (
+              <Row
+                label={t("notificationSettings.pausedInApp")}
+                hint={t("notificationSettings.pausedInAppHint")}
+                value={t("notificationSettings.turnOn")}
+                onPress={() => void change("push", true)}
+                last
+              />
+            )}
           </Section>
           <Section title={t("notificationSettings.tellMeAbout")}>
             {NOTIFICATION_ROWS.map((key, index) => (
