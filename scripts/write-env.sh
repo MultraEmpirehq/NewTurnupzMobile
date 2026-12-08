@@ -23,6 +23,17 @@ done
 
 setting() { grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- || true; }
 
+# The app's build refuses any setting it imports that isn't in .env at all
+# (react-native-dotenv, allowUndefined: false). Every setting declared in
+# env.d.ts gets a line: optional ones left out are added blank, with a warning.
+# Required ones are still checked below.
+for name in $(grep -oE 'export const [A-Z0-9_]+' env.d.ts | awk '{print $3}'); do
+  if ! grep -qE "^${name}=" .env; then
+    printf '%s=\n' "$name" >> .env
+    echo "::warning::$name isn't set: added blank"
+  fi
+done
+
 missing=0
 for name in BASE_URL WEB_APP_URL GOOGLE_WEB_CLIENT_ID USER_AUTH_STORAGE_ID USER_AUTH_STORAGE_KEY; do
   if [ -z "$(setting "$name")" ]; then
