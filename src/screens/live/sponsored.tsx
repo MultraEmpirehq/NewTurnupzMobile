@@ -82,9 +82,7 @@ export const SponsoredRail = memo(
     if (!events.length) return null;
     return (
       <View>
-        <TextComponent className="mb-3 px-4 text-[11px] font-extrabold tracking-[2px] text-[#0577FA]/70">
-          SPONSORED
-        </TextComponent>
+        {/* Each card says Sponsored; one size, like every other event card. */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -93,14 +91,16 @@ export const SponsoredRail = memo(
           {events.map((event) => (
             <EventTicketCard
               key={event.id}
-              width={events.length > 1 ? cardWidth : undefined}
+              width={cardWidth}
               eventId={event.id}
               name={event.name}
               date={event.date}
               timezone={event.timezone}
               image={event.image ?? event.medias?.[0]}
+              category={event.category?.name}
               place={eventPlace(event)}
               momentum={event.momentum}
+              happeningNow={event.happeningNow}
               sponsored
               onPress={() => {
                 opened(event);

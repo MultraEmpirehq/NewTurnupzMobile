@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, Share, TextInput, View }
 import { WEB_APP_URL } from "@env";
 import RoundAvatar from "@/shared/components/images/round-avatar.component";
 import { CommentIcon, HeartIcon, ShareIcon } from "@/shared/components/icons/social-icons";
+import { Path, Svg } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,7 +56,20 @@ export const sharePost = (post: TPost) => {
  * share one state.
  */
 export const PostActions = memo(
-  ({ post, like: shared, dark = false, children }: { post: TPost; like?: TPostLike; dark?: boolean; children?: React.ReactNode }) => {
+  ({
+    post,
+    like: shared,
+    dark = false,
+    viewers,
+    children
+  }: {
+    post: TPost;
+    like?: TPostLike;
+    dark?: boolean;
+    /** Your own post: how many saw it, on the right, opening the list. */
+    viewers?: { count: number; onPress: () => void };
+    children?: React.ReactNode;
+  }) => {
     const own = usePostLike(post);
     const like = shared ?? own;
     const [comments, setComments] = useState(post.comments);
@@ -75,6 +89,20 @@ export const PostActions = memo(
           <Pressable onPress={() => sharePost(post)} accessibilityRole="button" accessibilityLabel="Share" hitSlop={8}>
             <ShareIcon color={color} />
           </Pressable>
+          {!!viewers && (
+            <Pressable
+              onPress={viewers.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={`Seen by ${viewers.count}. Show who`}
+              hitSlop={8}
+              className="ml-auto flex-row items-center gap-1.5"
+            >
+              <Svg width={20} height={20} viewBox="0 0 24 24">
+                <Path d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" fill={color} />
+              </Svg>
+              <TextComponent className="text-sm font-semibold" style={{ color }}>{viewers.count}</TextComponent>
+            </Pressable>
+          )}
         </View>
         <View className="gap-1 px-4 pb-4 pt-2">
           {like.likes > 0 && (
@@ -92,6 +120,7 @@ export const PostActions = memo(
         <CommentsSheet
           postId={open ? post.id : null}
           likes={like.likes}
+          commentsOff={post.commentsFrom === "off" && !post.mine}
           onClose={() => setOpen(false)}
           onCountChange={(delta) => setComments((count) => Math.max(0, count + delta))}
         />
@@ -105,11 +134,14 @@ PostActions.displayName = "PostActions";
 export const CommentsSheet = ({
   postId,
   likes,
+  commentsOff,
   onClose,
   onCountChange
 }: {
   postId: string | null;
   likes: number;
+  /** The author turned comments off: the list shows, the box doesn't. */
+  commentsOff?: boolean;
   onClose: () => void;
   onCountChange: (delta: number) => void;
 }) => {
@@ -211,6 +243,9 @@ export const CommentsSheet = ({
               </Pressable>
             </View>
           )}
+          {commentsOff ? (
+            <TextComponent className="border-t border-zinc-100 px-5 py-4 text-center text-sm text-zinc-500">Comments are off for this post.</TextComponent>
+          ) : (
           <View className="flex-row items-center gap-2 border-t border-zinc-100 px-4 py-2.5">
             <TextInput
               value={text}
@@ -229,6 +264,7 @@ export const CommentsSheet = ({
               )}
             </Pressable>
           </View>
+          )}
         </View>
       </ModalKeyboardAvoider>
     </SafeModal>

@@ -67,6 +67,7 @@ type TFeedEvent = Omit<TEventDetailsType, "date"> & {
   isFavorite?: boolean;
   /** How it's selling, for the card's label. */
   momentum?: TEventMomentum | null;
+  happeningNow?: boolean;
 };
 
 type TBottomNavId =
@@ -161,6 +162,7 @@ const toLiveFeedEvent = (event: TLiveEvent): TFeedEvent => ({
   category: event.category?.name,
   isFavorite: event.isFavorite,
   momentum: event.momentum,
+  happeningNow: event.happeningNow,
   description: event.description,
   venue: {
     id: event.venue?.id ?? `${event.id}-venue`,
@@ -294,6 +296,7 @@ const FeedCard = ({
     place={event.venueName}
     badge={event.mediaKind === "video" ? "Video" : undefined}
     momentum={event.momentum}
+    happeningNow={event.happeningNow}
     onPress={() => onOpenDetails?.(event)}
     onMore={() => onOpenSettings(event)}
   />
@@ -411,6 +414,8 @@ const RefinedHomeFeedDesignScreen = () => {
   const liveEvents = useLiveEvents(
     {
       limit: String(HOME_FEED_BATCH),
+      // What's still to come, soonest first.
+      status: "UPCOMING",
       ...(scope === "city"
         ? { city: place?.city ?? "", countryCode: place?.countryCode ?? "" }
         : {}),

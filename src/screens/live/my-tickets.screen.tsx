@@ -1,3 +1,4 @@
+import YourViewButton, { seatPlaceOf } from "./your-view.button";
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
 import { useQueryClient } from "@tanstack/react-query";
@@ -187,6 +188,7 @@ const Pass = ({
   const usable =
     !past && (isMultiDay(event) || ticket.status === "UN_USED" || !ticket.status);
   const daysNote = ticketDaysLabel(ticket.ticket?.dayIds, event);
+  const place = seatPlaceOf(ticket, event);
   return (
     <View style={{ width }} className="overflow-hidden rounded-3xl bg-white">
       <PassHeader event={event} colour={colour} />
@@ -241,6 +243,11 @@ const Pass = ({
             {!!daysNote && (
               <TextComponent numberOfLines={2} className="mt-0.5 text-xs font-bold" style={{ color: "#0577FA" }}>
                 {daysNote}
+              </TextComponent>
+            )}
+            {!!place && (
+              <TextComponent numberOfLines={2} className="mt-0.5 text-xs font-bold" style={{ color: "#0577FA" }}>
+                {[place.seat, place.area].filter(Boolean).join(" · ")}
               </TextComponent>
             )}
           </View>
@@ -411,7 +418,8 @@ const PassViewer = ({
                     </TextComponent>
                   </Pressable>
                 )}
-                <View className="flex-row gap-2">
+                <View className="flex-row flex-wrap justify-center gap-2">
+                  {!isPast(group.event) && <YourViewButton ticket={ticket} event={group.event} />}
                   {canTransfer(ticket) && !isPast(group.event) && (
                     <Pressable
                       onPress={() => onSend(ticket)}

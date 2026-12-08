@@ -4,7 +4,10 @@ import { PanResponder, Pressable, View, useWindowDimensions } from "react-native
 import { useReducedMotion } from "react-native-reanimated";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import TextComponent from "@/shared/components/text/text.component";
-import type { TVenueScene } from "./venue-scene";
+import type { TSeatSpot, TVenueScene } from "./venue-scene";
+
+/** Open standing at one seat (or an area's middle without a spot). */
+export type TSeatView = { zone: string; spot?: TSeatSpot | null; label: string };
 import type { TVenueLayout } from "./venue-layouts";
 
 const ACCENT = "#00B2FF";
@@ -42,13 +45,18 @@ const Venue3DSheet = ({
   onClose,
   layout,
   zones,
-  onPick
+  onPick,
+  seatView,
+  title = "Where you'll be"
 }: {
   visible: boolean;
   onClose: () => void;
   layout: TVenueLayout;
   zones: TVenueZoneTicket[];
-  onPick: (ticketId: string) => void;
+  /** Left out when just looking (your own ticket's view). */
+  onPick?: (ticketId: string) => void;
+  seatView?: TSeatView | null;
+  title?: string;
 }) => {
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
@@ -56,6 +64,7 @@ const Venue3DSheet = ({
   const venue = useRef<TVenueScene | null>(null);
   const [zone, setZone] = useState<string | null>(null);
   const [inside, setInside] = useState(false);
+  const [standingAt, setStandingAt] = useState<string | null>(null);
   const expoGl = useMemo(loadGl, []);
 
   useEffect(() => {
@@ -64,6 +73,7 @@ const Venue3DSheet = ({
     venue.current = null;
     setZone(null);
     setInside(false);
+    setStandingAt(null);
   }, [visible]);
 
   const choose = (next: string | null) => {
@@ -110,7 +120,7 @@ const Venue3DSheet = ({
     <SafeModal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 bg-white pt-4">
         <View className="flex-row items-center justify-between px-4 pb-3">
-          <TextComponent className="text-lg font-bold text-zinc-950">Where you&apos;ll be</TextComponent>
+          <TextComponent className="text-lg font-bold text-zinc-950">{title}</TextComponent>
           <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
             <TextComponent className="text-sm font-bold" style={{ color: BRAND.link }}>
               Done
@@ -131,6 +141,13 @@ const Venue3DSheet = ({
                     height,
                     reduceMotion
                   });
+                  if (seatView) {
+                    setZone(seatView.zone);
+                    setInside(true);
+                    setStandingAt(seatView.label);
+                    venue.current.select(seatView.zone);
+                    venue.current.viewFrom(seatView.zone, seatView.spot);
+                  }
                 });
               }}
             />
@@ -143,7 +160,7 @@ const Venue3DSheet = ({
           )}
           <View className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1.5">
             <TextComponent className="text-xs text-zinc-600">
-              {inside && current ? `The view from ${current.title}` : "Drag to turn · tap an area"}
+              {inside && current ? `The view from ${standingAt ?? current.title}` : "Drag to turn · tap an area"}
             </TextComponent>
           </View>
         </View>
@@ -160,6 +177,7 @@ const Venue3DSheet = ({
                   onPress={() => {
                     const next = !inside;
                     setInside(next);
+                    setStandingAt(null);
                     venue.current?.viewFrom(next ? current.zone : null);
                   }}
                   className="h-11 flex-1 items-center justify-center rounded-full border border-zinc-300"
@@ -168,17 +186,19 @@ const Venue3DSheet = ({
                     {inside ? "Whole venue" : "View from here"}
                   </TextComponent>
                 </Pressable>
-                <Pressable
-                  disabled={current.soldOut}
-                  onPress={() => {
-                    onPick(current.ticketId);
-                    onClose();
-                  }}
-                  className="h-11 flex-1 items-center justify-center rounded-full"
-                  style={{ backgroundColor: current.soldOut ? "#bae6fd" : ACCENT }}
-                >
-                  <TextComponent className="text-sm font-bold text-white">Pick this</TextComponent>
-                </Pressable>
+                {onPick && (
+                  <Pressable
+                    disabled={current.soldOut}
+                    onPress={() => {
+                      onPick(current.ticketId);
+                      onClose();
+                    }}
+                    className="h-11 flex-1 items-center justify-center rounded-full"
+                    style={{ backgroundColor: current.soldOut ? "#bae6fd" : ACCENT }}
+                  >
+                    <TextComponent className="text-sm font-bold text-white">Pick this</TextComponent>
+                  </Pressable>
+                )}
               </View>
             </View>
           ) : (

@@ -211,7 +211,12 @@ const ChatsScreen = ({
         }
       >
         {/* People you follow who posted lately, like status above chats; tap one to see their posts. */}
-        {isSignedIn && onOpenPerson && <PostCircles onOpenEvent={onOpenEvent} onOpenPerson={onOpenPerson} />}
+        {isSignedIn && onOpenPerson && (
+          // Room between the search and the circles.
+          <View className="pt-4">
+            <PostCircles onOpenEvent={onOpenEvent} onOpenPerson={onOpenPerson} />
+          </View>
+        )}
         <View className="flex-row gap-2 px-5 pb-2 pt-3">
           {FILTERS.map((chip) => {
             const on = chip.id === filter;

@@ -19,8 +19,6 @@ import { onError } from "@/shared/components/status/toast";
 import useUserStore from "@/shared/stores/user.store";
 import { useHiddenEventsStore } from "@/shared/stores/hidden-events.store";
 import { BRAND } from "@/shared/utils/brand-colors";
-import { formatEventDay } from "@/shared/utils/event-time";
-import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import { constructErrorMessage } from "@/api/functions";
 import EventTicketCard, {
   TICKET_LIST_BACKGROUND
@@ -101,45 +99,6 @@ const toOptions = (event: TLiveEvent): TEventOptionsTarget => ({
   place: eventPlace(event),
   isFavorite: event.isFavorite
 });
-
-/** An event in your lists: picture, name, date and place, and a note on the right. */
-const EventRow = ({
-  event,
-  note,
-  onPress
-}: {
-  event: TLiveEvent;
-  note?: string;
-  onPress: () => void;
-}) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    className="mx-5 mt-2.5 flex-row items-center gap-3 rounded-2xl bg-white p-2.5"
-  >
-    <CustomImage
-      className="size-14 rounded-xl"
-      imageClassName="size-full rounded-xl"
-      source={{ uri: event.image ?? event.medias?.[0] }}
-      contentFit="cover"
-    />
-    <View className="flex-1">
-      <TextComponent numberOfLines={1} className="text-sm font-bold text-zinc-950">
-        {event.name}
-      </TextComponent>
-      <TextComponent numberOfLines={1} className="mt-0.5 text-xs text-zinc-500">
-        {formatEventDay(event.date, event.timezone, { withYear: false })} · {eventPlace(event)}
-      </TextComponent>
-    </View>
-    {!!note && (
-      <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: BRAND.blueTint }}>
-        <TextComponent className="text-[11px] font-bold" style={{ color: BRAND.blueDeep }}>
-          {note}
-        </TextComponent>
-      </View>
-    )}
-  </Pressable>
-);
 
 /** A followed venue's page: its details load, its name shows meanwhile. */
 const FollowedVenue = ({
@@ -708,8 +667,14 @@ const ProfileScreen = ({
               {isPastRow && !tabEvents[index - 1]?.past && (
                 <TextComponent className="mx-5 mt-4 text-xs font-extrabold tracking-wide text-zinc-400">PAST</TextComponent>
               )}
-              <EventRow
-                event={event}
+              <EventTicketCard
+                eventId={event.id}
+                name={event.name}
+                date={event.date}
+                timezone={event.timezone}
+                image={event.image ?? event.medias?.[0]}
+                category={event.category?.name}
+                place={eventPlace(event)}
                 note={note}
                 onPress={() => (eventsTab === "saved" ? onOpenEvent(event.id) : onOpenTickets(event.id))}
               />

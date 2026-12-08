@@ -3,8 +3,8 @@ import MessageIcon from "@/shared/assets/icons/message.icon";
 import ShareIcon from "@/shared/assets/icons/share.icon";
 import EventOptionsSheet from "./event-options.sheet";
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
-import VerifiedName from "@/shared/components/verified-name/verified-name.component";
 import { BRAND } from "@/shared/utils/brand-colors";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import React, { memo, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,6 +17,7 @@ import {
 import { Circle, Path, Svg } from "react-native-svg";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import EventHighlights from "./event-highlights";
+import RateEvent from "./rate-event";
 import TextComponent from "@/shared/components/text/text.component";
 import ChevronLeftIcon from "@/shared/assets/icons/chevron-left.icon";
 import LocationIcon from "@/shared/assets/icons/location.icon";
@@ -31,14 +32,13 @@ import {
   recordEventView,
   recordTicketLinkClick,
   eventPlace,
-  PERFORMER_TYPE_LABELS,
   TLiveEvent,
   TLiveEventDay,
   startOrganizerChat,
   useLiveEvent,
   useTicketsHeldFor
 } from "./live-api";
-import { PerformerAvatar } from "./explore-details";
+import { PerformerCard } from "./discovery-cards";
 import ReportEventSheet from "./report-event.sheet";
 import LeavingTurnupzSheet from "./leaving-turnupz.sheet";
 import BlogPostScreen, { postedAgo } from "./blog-post.screen";
@@ -119,29 +119,13 @@ const EventSchedule = ({
               contentContainerClassName="mt-3 gap-4 pr-4"
             >
               {day.performers.map((performer) => (
-                <Pressable
+                <PerformerCard
                   key={performer.id}
-                  onPress={() => onOpenPerformer?.(performer.id)}
-                  disabled={!onOpenPerformer || performer.isVerified === false}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${performer.name}${performer.isHeadliner ? ", headliner" : ""}`}
-                  className="w-[72px] items-center gap-1.5"
-                >
-                  <PerformerAvatar performer={performer} size={56} />
-                  <VerifiedName
-                    name={performer.name}
-                    verified={performer.isVerified}
-                    numberOfLines={2}
-                    tickSize={11}
-                    centered
-                    className="text-center text-[11px] font-bold text-zinc-900"
-                  />
-                  <TextComponent className="text-[10px] text-zinc-500">
-                    {performer.isHeadliner && day.performers!.length > 1
-                      ? "Headliner"
-                      : PERFORMER_TYPE_LABELS[performer.type]}
-                  </TextComponent>
-                </Pressable>
+                  performer={performer}
+                  width={150}
+                  headliner={performer.isHeadliner && day.performers!.length > 1}
+                  onPress={onOpenPerformer ? () => onOpenPerformer(performer.id) : undefined}
+                />
               ))}
             </ScrollView>
           ) : (
@@ -266,7 +250,8 @@ const LiveEventDetailScreen = ({
     }
     openPostWhenReady(null);
   }, [pendingPostId, posts, openPostWhenReady]);
-  const { width } = useWindowDimensions();
+  const { width, height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isCompactPhone = width < 380;
   const horizontalPadding = isCompactPhone ? 12 : 16;
   // Sideways rows: most of the screen, with the next card peeking in so it's clear there's more.
@@ -376,20 +361,26 @@ const LiveEventDetailScreen = ({
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
-            paddingBottom: 32,
+            // Clear of the phone's navigation bar, which the page draws under.
+            paddingBottom: 32 + insets.bottom,
             paddingHorizontal: horizontalPadding,
             paddingTop: 8
           }}
         >
           {event.mobileImage ? (
-            // The organiser's phone cover: a taller 4:5 image made for phones.
-            <CustomImage
-              className="w-full rounded-xl"
-              imageClassName="size-full rounded-xl"
-              source={{ uri: event.mobileImage }}
-              contentFit="cover"
-              style={{ aspectRatio: 4 / 5 }}
-            />
+            // The organiser's phone cover: a taller 4:5 image made for phones,
+            // across the screen, never so tall the name and Book drop out of view.
+            <View
+              className="overflow-hidden rounded-xl"
+              style={{ width: "100%", aspectRatio: 4 / 5, maxHeight: screenHeight * 0.55 }}
+            >
+              <CustomImage
+                className="size-full"
+                imageClassName="size-full"
+                source={{ uri: event.mobileImage }}
+                contentFit="cover"
+              />
+            </View>
           ) : (
             !!event.image && (
               <CustomImage
@@ -403,9 +394,18 @@ const LiveEventDetailScreen = ({
           )}
 
           <View className="mt-4 flex-row items-start gap-3">
-            <TextComponent className="flex-1 text-xl font-bold text-zinc-950">
-              {event.name}
-            </TextComponent>
+            <View className="flex-1">
+              <TextComponent className="text-xl font-bold text-zinc-950">{event.name}</TextComponent>
+              {/* Attendees' average, once enough have rated. */}
+              {event.rating != null && (
+                <TextComponent className="mt-0.5 text-sm font-semibold text-zinc-950">
+                  ★ {event.rating.toFixed(1)}
+                  <TextComponent className="text-sm text-zinc-500">
+                    {`  ·  ${event.ratingCount ?? 0} ${event.ratingCount === 1 ? "rating" : "ratings"}`}
+                  </TextComponent>
+                </TextComponent>
+              )}
+            </View>
             <Pressable
               onPress={() => setSharing(true)}
               hitSlop={6}
@@ -495,6 +495,9 @@ const LiveEventDetailScreen = ({
             )}
           </View>
 
+          {/* Someone who was there rates the event and its venue (optional). */}
+          {isPast && <RateEvent eventId={event.id} signedIn={isSignedIn} />}
+
           <EventHighlights eventId={event.id} eventName={event.name} isPast={isPast} />
 
           {held > 0 && (
@@ -551,7 +554,11 @@ const LiveEventDetailScreen = ({
                   held > 0 && !isPast && !(isRegistration && held > 0) ? BRAND.blueDeep : "#ffffff"
               }}
             >
-              {isPast ? "This event has ended" : isBusiness ? "Business accounts can't book" : bookLabel}
+              {isPast
+                ? event?.happeningNow
+                  ? "Happening now · sales closed"
+                  : "This event has ended"
+                : isBusiness ? "Business accounts can't book" : bookLabel}
             </TextComponent>
           </Pressable>
           {isBusiness && !isPast && (
@@ -625,30 +632,13 @@ const LiveEventDetailScreen = ({
                     contentContainerClassName="mt-3 gap-4 pr-4"
                   >
                     {event.performers.map((performer) => (
-                      <Pressable
+                      <PerformerCard
                         key={performer.id}
-                        onPress={() => onOpenPerformer?.(performer.id)}
-                        // Only verified performers have a page to open.
-                        disabled={!onOpenPerformer || performer.isVerified === false}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${performer.name}${performer.isHeadliner ? ", headliner" : ""}`}
-                        className="w-[84px] items-center gap-1.5"
-                      >
-                        <PerformerAvatar performer={performer} size={72} />
-                        <VerifiedName
-                          name={performer.name}
-                          verified={performer.isVerified}
-                          numberOfLines={2}
-                          tickSize={12}
-                          centered
-                          className="text-center text-xs font-bold text-zinc-900"
-                        />
-                        <TextComponent className="text-[10px] text-zinc-500">
-                          {performer.isHeadliner && event.performers!.length > 1
-                            ? "Headliner"
-                            : PERFORMER_TYPE_LABELS[performer.type]}
-                        </TextComponent>
-                      </Pressable>
+                        performer={performer}
+                        width={150}
+                        headliner={performer.isHeadliner && event.performers!.length > 1}
+                        onPress={onOpenPerformer ? () => onOpenPerformer(performer.id) : undefined}
+                      />
                     ))}
                   </ScrollView>
                 </>
@@ -813,6 +803,19 @@ const LiveEventDetailScreen = ({
         chatId={organiserChat?.id ?? null}
         title={organiserChat?.title ?? ""}
         subtitle="Event organiser"
+        // The first message carries the event, so the organiser knows which one.
+        aboutEvent={
+          organiserChat && event
+            ? {
+                id: event.id,
+                name: event.name,
+                date: new Date(event.date).toISOString(),
+                timezone: event.timezone,
+                image: event.image ?? event.medias?.[0] ?? null,
+                place: eventPlace(event)
+              }
+            : null
+        }
         onClose={() => setOrganiserChat(null)}
       />
       {/* Share: the same sheet as the ⋮ menu on Home, straight to sharing. */}

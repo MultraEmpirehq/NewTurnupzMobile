@@ -31,8 +31,14 @@ type TEventTicketCardProps = {
   width?: number;
   /** How it's selling: Selling fast, Almost gone or Sold out. */
   momentum?: TEventMomentum | null;
-  /** A paid boost: outlined and marked Sponsored. */
+  /** A paid boost: marked Sponsored, same card otherwise. */
   sponsored?: boolean;
+  /** Its place in a chart (Trending). */
+  rank?: number;
+  /** A line about you and it ("2 tickets"). */
+  note?: string;
+  /** Started and still on: shown instead of how it's selling. */
+  happeningNow?: boolean;
   /** An ended event's posts from people who were there: a strip under the card. */
   crowd?: { count: number; previews: string[] } | null;
 };
@@ -51,6 +57,7 @@ const momentumLabel = (momentum?: TEventMomentum | null) =>
  * An event as a ticket stub, matching the web's card: the poster with its
  * category, a torn perforation, then the date block, name and place. Used by the
  * home feed, Explore's lists and its side-scrolling rails, and the profile.
+ * The one card for an event, always the same size.
  */
 const EventTicketCard: React.FC<TEventTicketCardProps> = ({
   crowd,
@@ -66,18 +73,22 @@ const EventTicketCard: React.FC<TEventTicketCardProps> = ({
   onMore,
   width,
   momentum,
-  sponsored
+  sponsored,
+  rank,
+  note,
+  happeningNow
 }) => {
   const going = useTicketsHeldFor(eventId) > 0;
-  const selling = momentumLabel(momentum);
+  // On right now beats how it sold: sales have closed.
+  const selling = happeningNow
+    ? { text: "● Happening now", background: "#00B2FF", color: "#ffffff" }
+    : momentumLabel(momentum);
   const dateBlock = formatEventDateBlock(date, timezone);
   return (
     <ListCard
-      accessibilityLabel={`Open details for ${name}${sponsored ? ", sponsored" : ""}`}
+      accessibilityLabel={`${rank ? `Number ${rank}, ` : ""}Open details for ${name}${sponsored ? ", sponsored" : ""}`}
       onPress={onPress}
       width={width}
-      thickBorder={sponsored}
-      borderColor={sponsored ? "rgba(5,119,250,0.6)" : undefined}
     >
         <View className="relative aspect-[4/3] w-full bg-[#eef6ff]">
           {!!image && (
@@ -88,14 +99,14 @@ const EventTicketCard: React.FC<TEventTicketCardProps> = ({
               contentFit="cover"
             />
           )}
-          {(sponsored || !!category) && (
+          {(!!rank || !!category) && (
             <View className="absolute left-3 top-3 flex-row gap-1.5">
-              {sponsored && (
-                <View className="rounded-full bg-black/55 px-3 py-1">
-                  <TextComponent className="text-xs font-bold text-white">Sponsored</TextComponent>
+              {!!rank && (
+                <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: "#010c19" }}>
+                  <TextComponent className="text-xs font-extrabold text-white">#{rank}</TextComponent>
                 </View>
               )}
-              {!!category && !sponsored && (
+              {!!category && (
                 <View className="rounded-full bg-white/90 px-3 py-1">
                   <TextComponent numberOfLines={1} className="text-xs font-semibold text-zinc-900">
                     {category}
@@ -168,6 +179,11 @@ const EventTicketCard: React.FC<TEventTicketCardProps> = ({
             </TextComponent>
           </View>
           <View className="flex-1 gap-1">
+            {sponsored && (
+              <TextComponent className="text-[10px] font-bold tracking-wider" style={{ color: "#045fc8" }}>
+                SPONSORED
+              </TextComponent>
+            )}
             <TextComponent
               numberOfLines={1}
               className="text-base font-semibold text-zinc-950"
@@ -200,6 +216,13 @@ const EventTicketCard: React.FC<TEventTicketCardProps> = ({
                 {place || "Venue to be announced"}
               </TextComponent>
             </View>
+            {!!note && (
+              <View className="mt-1 self-start rounded-full bg-[#e6f1fe] px-2.5 py-0.5">
+                <TextComponent className="text-[11px] font-bold" style={{ color: "#045fc8" }}>
+                  {note}
+                </TextComponent>
+              </View>
+            )}
           </View>
           {onMore && (
             <Pressable

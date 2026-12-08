@@ -1,5 +1,7 @@
 import { ONESIGNAL_APP_ID } from "@env";
 import { LogLevel, NotificationClickEvent, OneSignal } from "react-native-onesignal";
+import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { create } from "zustand";
 
 /**
@@ -62,4 +64,24 @@ export const unlinkPush = () => {
   } catch {
     /* nothing to undo */
   }
+};
+
+/**
+ * Whether this phone lets Turnupz show alerts: the phone's own setting, read
+ * again whenever the app comes back to the front (say, from phone settings).
+ * null while it's being checked, or where push isn't available.
+ */
+export const usePhoneAlertsAllowed = () => {
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!started) return;
+    const check = () =>
+      void OneSignal.Notifications.getPermissionAsync()
+        .then(setAllowed)
+        .catch(() => setAllowed(null));
+    check();
+    const sub = AppState.addEventListener("change", (state) => state === "active" && check());
+    return () => sub.remove();
+  }, []);
+  return allowed;
 };
