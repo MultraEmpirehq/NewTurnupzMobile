@@ -916,7 +916,7 @@ export type TLiveChatMessage = {
   attachmentDetails?: { url?: string | null } | null;
   body?: string | null;
   href?: string | null;
-  metadata?: { sharedEvent?: TSharedEvent; sharedPost?: TSharedPost; ticketTransfer?: TChatTicketTransfer; notice?: "support_resolved" } | null;
+  metadata?: { sharedEvent?: TSharedEvent; sharedPost?: TSharedPost; ticketTransfer?: TChatTicketTransfer; notice?: "support_resolved" | "refund" } | null;
   /** Each emoji, how many reacted, and whether you did. */
   reactions?: { reaction: string; count: number; mine?: boolean }[];
   createdAt: string;
