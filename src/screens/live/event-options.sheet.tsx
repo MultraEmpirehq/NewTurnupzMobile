@@ -426,10 +426,9 @@ const EventOptionsSheet = ({
     }
 
     if (view === "pick") {
-      // An event's group chat only takes that event: no advertising to its guests.
-      const list = (chats.data ?? []).filter(
-        (chat) => chat.type !== "EVENT_GROUP" || chat.eventId === event.id
-      );
+      // No event group chats: others don't take outside events (no advertising to
+      // their guests), and this event's own chat is already about it.
+      const list = (chats.data ?? []).filter((chat) => chat.type !== "EVENT_GROUP");
       return (
         <View>
           <Header

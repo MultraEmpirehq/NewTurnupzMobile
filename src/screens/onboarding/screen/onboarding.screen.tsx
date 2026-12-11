@@ -81,6 +81,7 @@ const OnboardingScreen = () => {
   // Is the username free? Their own saved one counts as free.
   const [username] = useDebounce(form.username.trim().toLowerCase(), 500);
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "free" | "taken">("idle");
+  const [usernameIssue, setUsernameIssue] = useState("That username is taken");
   useEffect(() => {
     if (username.length < 3) {
       setUsernameState("idle");
@@ -94,7 +95,12 @@ const OnboardingScreen = () => {
     setUsernameState("checking");
     getData(`/auth/username?username=${encodeURIComponent(username)}`)
       .then(() => live && setUsernameState("free"))
-      .catch(() => live && setUsernameState("taken"));
+      .catch((error) => {
+        if (!live) return;
+        // Taken, reserved or not allowed: the server says which.
+        setUsernameIssue(constructErrorMessage(error, "That username is taken"));
+        setUsernameState("taken");
+      });
     return () => {
       live = false;
     };
@@ -125,7 +131,7 @@ const OnboardingScreen = () => {
     if (!form.firstName.trim()) next.firstName = "First name is required";
     if (!form.lastName.trim()) next.lastName = "Last name is required";
     if (form.username.trim().length < 3) next.username = "Pick a username of at least 3 characters";
-    else if (usernameState === "taken") next.username = "That username is taken";
+    else if (usernameState === "taken") next.username = usernameIssue;
     if (!form.dateOfBirth) next.dateOfBirth = "Date of birth is required";
     else if (!isAdultBirthDate(form.dateOfBirth)) next.dateOfBirth = adultAgeMessage;
     if (!form.gender) next.gender = "Choose one";
@@ -234,7 +240,7 @@ const OnboardingScreen = () => {
                 ? "Checking…"
                 : usernameState === "free"
                   ? "Available"
-                  : "That username is taken"}
+                  : usernameIssue}
             </TextComponent>
           )}
         </View>

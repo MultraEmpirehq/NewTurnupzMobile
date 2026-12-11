@@ -183,7 +183,10 @@ const ChatThreadScreen = ({
     try {
       await sendChatMessage(chatId, {
         body,
-        ...(aboutEvent && attachEvent ? { sharedEventId: aboutEvent.id } : {})
+        // Not in the event's own chat: it's already about it.
+        ...(aboutEvent && attachEvent && !(isGroup && chat?.eventId === aboutEvent.id)
+          ? { sharedEventId: aboutEvent.id }
+          : {})
       });
       setDraft("");
       setAttachEvent(false);
@@ -330,7 +333,7 @@ const ChatThreadScreen = ({
 
   const renderMessage = (message: TLiveChatMessage) => {
     // A note from the team (a support chat marked resolved): centred, not a bubble.
-    if (message.metadata?.notice === "support_resolved") {
+    if (message.metadata?.notice === "support_resolved" || message.metadata?.notice === "refund") {
       return (
         <View key={message.id} className="my-2 items-center px-6">
           <TextComponent className="rounded-full bg-zinc-100 px-3 py-1 text-center text-xs text-zinc-500">
@@ -436,7 +439,9 @@ const ChatThreadScreen = ({
     );
   };
 
-  const showQuickQuestions = isDirect && !iAmOrganiser && canPost && !draft && list.length < 4;
+  // Not once the event has started: "What time do doors open?" means nothing after.
+  const eventStarted = !!eventDate && new Date(eventDate).getTime() < Date.now();
+  const showQuickQuestions = isDirect && !iAmOrganiser && canPost && !draft && list.length < 4 && !eventStarted;
 
   return (
     <SafeModal visible={!!chatId} animationType="slide" onRequestClose={showInfo ? () => setShowInfo(false) : onClose}>
