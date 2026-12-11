@@ -67,6 +67,7 @@ const ProfileInfoForm = ({
   const [dateOpen, setDateOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "free" | "taken">("idle");
+  const [usernameIssue, setUsernameIssue] = useState("That username is taken");
   const [username] = useDebounce(form.username.trim().toLowerCase(), 500);
 
   // Fresh details from the api (another device, a refresh) replace an untouched form.
@@ -87,7 +88,12 @@ const ProfileInfoForm = ({
     setUsernameState("checking");
     getData(`/auth/username?username=${encodeURIComponent(username)}`)
       .then(() => live && setUsernameState("free"))
-      .catch(() => live && setUsernameState("taken"));
+      .catch((error) => {
+        if (!live) return;
+        // Taken, reserved or not allowed: the server says which.
+        setUsernameIssue(constructErrorMessage(error, "That username is taken"));
+        setUsernameState("taken");
+      });
     return () => {
       live = false;
     };
@@ -113,7 +119,7 @@ const ProfileInfoForm = ({
     if (!/^[a-z0-9._]{3,30}$/i.test(form.username.trim())) {
       next.username = "3 to 30 letters, numbers, dots or underscores";
     }
-    if (usernameState === "taken") next.username = "That username is taken";
+    if (usernameState === "taken") next.username = usernameIssue;
     // Left alone, an older number stays as it was. Cleared is fine too.
     if (changedKeys.includes("phone") && form.phone.trim() && !isValidPhone(form.phone)) {
       next.phone = "Check your phone number. It doesn't look right for that country.";
@@ -166,7 +172,7 @@ const ProfileInfoForm = ({
           value={form.username}
           onChange={set("username")}
           autoCapitalize="none"
-          error={errors.username || (usernameState === "taken" ? "That username is taken" : undefined)}
+          error={errors.username || (usernameState === "taken" ? usernameIssue : undefined)}
           note={usernameState === "checking" ? "Checking…" : usernameState === "free" ? "Available" : undefined}
         />
         <Field label="Bio" value={form.bio} onChange={set("bio")} multiline maxLength={160} error={errors.bio} placeholder="A line about you" />

@@ -1,6 +1,6 @@
 import { isTwoFactorChallenge } from "@/shared/utils/trusted-device";
 import { Pressable, TouchableOpacity, View } from "react-native";
-import React, { memo, useCallback, useState } from "react";
+import React, { memo, useCallback, useRef, useState } from "react";
 import AuthTicketLayout from "@/shared/components/auth-ticket/auth-ticket.layout";
 import GoogleSignInButton, {
   isGoogleSignInAvailable
@@ -96,11 +96,14 @@ const LandingScreen = () => {
     getValues,
     trigger,
     resetField,
+    setFocus,
     formState: { isSubmitting }
   } = useForm<TAuthBodyType>({
     defaultValues: { email: "", password: undefined },
     resolver: joiResolver(mode === "login" ? loginSchema : signupSchema)
   });
+
+  const savedLoginSent = useRef(false);
 
   const failed = (error: unknown, fallback: string) =>
     onError(constructErrorMessage(error as TApiErrorResponseType, fallback));
@@ -226,6 +229,7 @@ const LandingScreen = () => {
               returnKeyType={mode === "login" ? "next" : "done"}
               onSubmitEditing={() => {
                 if (mode === "signup") handleSubmit(onSubmit)();
+                else setFocus("password");
               }}
               ref={ref}
               onChangeText={onChange}
@@ -245,14 +249,28 @@ const LandingScreen = () => {
                   placeholder="Enter your password"
                   secureTextEntry
                   autoCapitalize="none"
-                  autoComplete="password"
+                  autoComplete="current-password"
+                  textContentType="password"
                   autoCorrect={false}
-                  returnKeyType="done"
+                  returnKeyType="go"
                   onSubmitEditing={() => {
                     handleSubmit(onSubmit)();
                   }}
                   ref={ref}
-                  onChangeText={onChange}
+                  onChangeText={(text) => {
+                    const before = value ?? "";
+                    onChange(text);
+                    // A saved login picked from the keyboard arrives whole, in
+                    // one go: sign straight in. Once per fill, so a wrong saved
+                    // password doesn't loop; clearing the field allows another.
+                    if (!text) savedLoginSent.current = false;
+                    if (!before && text.length >= 6 && !savedLoginSent.current) {
+                      savedLoginSent.current = true;
+                      setTimeout(() => {
+                        if (getValues("email")?.trim()) handleSubmit(onSubmit)();
+                      }, 150);
+                    }
+                  }}
                   value={value ?? ""}
                   error={error?.message}
                 />
