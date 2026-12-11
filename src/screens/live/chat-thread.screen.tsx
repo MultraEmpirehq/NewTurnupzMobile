@@ -333,7 +333,7 @@ const ChatThreadScreen = ({
 
   const renderMessage = (message: TLiveChatMessage) => {
     // A note from the team (a support chat marked resolved): centred, not a bubble.
-    if (message.metadata?.notice === "support_resolved") {
+    if (message.metadata?.notice === "support_resolved" || message.metadata?.notice === "refund") {
       return (
         <View key={message.id} className="my-2 items-center px-6">
           <TextComponent className="rounded-full bg-zinc-100 px-3 py-1 text-center text-xs text-zinc-500">
