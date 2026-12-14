@@ -177,6 +177,8 @@ export type TLiveUserTicket = {
   };
   /** For the QR that changes every 30 seconds; only on your own tickets. */
   liveCode?: { secret: string; windowSeconds: number; serverTime: string } | null;
+  /** Your own tickets: how many more times you can get a new code. */
+  codeChangesLeft?: number;
   /** Its latest transfer that wasn't cancelled; PENDING means it's on its way to someone. */
   transfer?: {
     id: string;
@@ -1054,6 +1056,10 @@ export const canCancelPlace = (ticket: TLiveUserTicket) =>
 
 export const cancelFreePlace = (ticketId: string) =>
   postData(`/ticket/${ticketId}/cancel-place`, {});
+
+/** A new code for a ticket whose code got out: the old one stops working at the door. */
+export const requestNewTicketCode = (ticketId: string) =>
+  postData(`/tickets/${ticketId}/new-code`, {});
 
 export const canTransfer = (ticket: TLiveUserTicket) =>
   !isFreeTicket(ticket) &&
