@@ -18,6 +18,7 @@ export type TVendorPermission =
   | "SALES_VIEW"
   | "FINANCE_VIEW"
   | "CHATS_MANAGE"
+  | "EVENTS_CANCEL"
   // Newer permissions the API may add, without breaking older apps.
   | (string & {});
 
@@ -97,7 +98,8 @@ export const ALL_PERMISSIONS: TVendorPermission[] = [
   "REGISTRATIONS_REVIEW",
   "SALES_VIEW",
   "FINANCE_VIEW",
-  "CHATS_MANAGE"
+  "CHATS_MANAGE",
+  "EVENTS_CANCEL"
 ];
 
 /**
@@ -207,7 +209,8 @@ export const useWeekSales = (vendorId: string | null, enabled = true) =>
 /* -------------------------------------------------------------------- door */
 
 export type TScanResult = {
-  status: "approved" | "denied" | "already_checked_in";
+  /** check_id: a typed code, held until staff say the ID matches. */
+  status: "approved" | "denied" | "already_checked_in" | "check_id";
   message: string;
   attendeeName?: string;
   ticketCategory?: string;
@@ -221,6 +224,8 @@ export type TScanResult = {
   dayId?: string;
   /** A typed code: check their ID matches the name. */
   checkId?: boolean;
+  /** A fixed code was scanned (printed, emailed, a picture): offer to type it. */
+  typeCode?: boolean;
   /** Let in again by the team, with a reason. */
   readmitted?: boolean;
 };
@@ -251,10 +256,14 @@ export const useScanSummary = (event?: TScanEvent | null) =>
   });
 
 /** `typed`: staff typed the code in, so the answer asks them to check ID. */
-export const scanTicket = async (event: TScanEvent, code: string, dayId?: string, typed = false) => {
-  const { data } = await postData<{ code: string; dayId?: string; typed?: boolean }, TScanResult>(
+/**
+ * `typed`: staff typed the code in, so nobody gets in until they check ID;
+ * `idConfirmed`: they did, and it matches.
+ */
+export const scanTicket = async (event: TScanEvent, code: string, dayId?: string, typed = false, idConfirmed = false) => {
+  const { data } = await postData<{ code: string; dayId?: string; typed?: boolean; idConfirmed?: boolean }, TScanResult>(
     `/event/${event.id}/scan`,
-    { code, ...(dayId ? { dayId } : {}), ...(typed ? { typed: true } : {}) },
+    { code, ...(dayId ? { dayId } : {}), ...(typed ? { typed: true } : {}), ...(idConfirmed ? { idConfirmed: true } : {}) },
     asWorkspace(event.vendorId)
   );
   return data?.data as TScanResult;

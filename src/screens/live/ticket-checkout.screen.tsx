@@ -29,6 +29,9 @@ import { describeTicketSaleState, ticketSaleState } from "@/shared/utils/ticket-
 import { ticketDaysLabel } from "@/shared/utils/event-days";
 import { orderOutcome } from "@/shared/utils/order-status";
 import { BRAND } from "@/shared/utils/brand-colors";
+import { BOOKING_FEE_LABEL } from "@/shared/utils/pricing";
+import { webUrl } from "@/screens/organiser/web-only.sheet";
+import { legalPath } from "@/shared/components/legal/legal-updates.sheet";
 import { readArrival } from "@/shared/stores/arrival.store";
 import HoldTimer from "./hold-timer";
 import {
@@ -998,6 +1001,19 @@ const LiveTicketCheckoutScreen = ({
                 : total}
             </TextComponent>
           </View>
+          {/* Said before they pay, not only on the refund. */}
+          {taxed.gross > 0 && (
+            <TextComponent className="mt-2 text-xs leading-4 text-zinc-500">
+              Refunds don&apos;t include Turnupz&apos;s {BOOKING_FEE_LABEL} booking fee, unless the event is cancelled.{" "}
+              <TextComponent
+                accessibilityRole="link"
+                className="text-xs font-semibold text-zinc-700 underline"
+                onPress={() => void Linking.openURL(webUrl(legalPath("refund-policy"))).catch(() => undefined)}
+              >
+                Refund policy
+              </TextComponent>
+            </TextComponent>
+          )}
         </View>
       )}
 
