@@ -49,7 +49,8 @@ import {
   useReceivedTransfers,
   canTransfer,
   canCancelPlace,
-  cancelFreePlace
+  cancelFreePlace,
+  requestNewTicketCode
 } from "./live-api";
 import { passLabel } from "@/shared/utils/pass-label";
 
@@ -328,6 +329,36 @@ const PassViewer = ({
         }
       ]
     );
+  // For a holder who shared their code by mistake: the old one stops working at the door.
+  const canChangeCode = (ticket: TLiveUserTicket) =>
+    (ticket.status ?? "UN_USED") === "UN_USED" &&
+    ticket.registrationStatus !== "PENDING" &&
+    ticket.registrationStatus !== "REJECTED" &&
+    ticket.transfer?.status !== "PENDING" &&
+    (ticket.codeChangesLeft ?? 0) > 0;
+  const askForNewCode = (ticket: TLiveUserTicket) => {
+    const left = ticket.codeChangesLeft ?? 0;
+    Alert.alert(
+      "Get a new code?",
+      `Your ticket stays yours. The old code, screenshots and any PDF you saved stop working at the door. You can do this ${left === 1 ? "1 more time" : `${left} more times`} for this ticket, and we'll email you to say it changed. Giving it to a friend? Use Transfer instead.`,
+      [
+        { text: "Keep this code", style: "cancel" },
+        {
+          text: "Get a new code",
+          onPress: () => {
+            void requestNewTicketCode(ticket.id)
+              .then(() => {
+                onSuccess("New code ready. The old one no longer works.");
+                void queryClient.invalidateQueries({ queryKey: ["live-user-tickets"] });
+              })
+              .catch((error: TApiErrorResponseType) =>
+                onError(constructErrorMessage(error, "We couldn't change your code."))
+              );
+          }
+        }
+      ]
+    );
+  };
   const passWidth = Math.min(360, width - 48);
   const count = group?.tickets.length ?? 0;
 
@@ -417,6 +448,16 @@ const PassViewer = ({
                       Cancel my place
                     </TextComponent>
                   </Pressable>
+                )}
+                {canChangeCode(ticket) && !isPast(group.event) && (
+                  <View className="items-center gap-1 px-6">
+                    <TextComponent className="text-center text-sm text-white/80">
+                      Shared your code by mistake?
+                    </TextComponent>
+                    <Pressable onPress={() => askForNewCode(ticket)} accessibilityRole="button" hitSlop={6}>
+                      <TextComponent className="text-sm font-semibold text-white underline">Get a new code</TextComponent>
+                    </Pressable>
+                  </View>
                 )}
                 <View className="flex-row flex-wrap justify-center gap-2">
                   {!isPast(group.event) && <YourViewButton ticket={ticket} event={group.event} />}

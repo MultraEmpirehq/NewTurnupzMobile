@@ -28,7 +28,8 @@ const timeOf = (iso?: string | null) =>
 const TONE = {
   approved: { background: "#10b981", title: "✓ Welcome in" },
   already_checked_in: { background: "#f59e0b", title: "Already checked in" },
-  denied: { background: "#ef4444", title: "✕ Not valid" }
+  denied: { background: "#ef4444", title: "✕ Not valid" },
+  check_id: { background: "#0566D6", title: "Check their ID" }
 } as const;
 
 /** Starts within the next day, or is on now (with a day's grace after the end). */
@@ -92,16 +93,17 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
   const seenTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const check = useCallback(
-    async (raw: string, typedIn = false) => {
+    async (raw: string, typedIn = false, idConfirmed = false) => {
       const code = raw.trim();
       if (!event || !code || pending) return;
       const now = Date.now();
-      if (last.current && last.current.code === code && now - last.current.at < SAME_CODE_MS) return;
+      // The same code again straight away is a double read, unless staff are confirming the ID.
+      if (!idConfirmed && last.current && last.current.code === code && now - last.current.at < SAME_CODE_MS) return;
       last.current = { code, at: now };
       setPending(true);
       let entry: TLogEntry;
       try {
-        entry = { ...(await scanTicket(event, code, dayId, typedIn)), code, at: now };
+        entry = { ...(await scanTicket(event, code, dayId, typedIn, idConfirmed)), code, at: now };
       } catch (error) {
         entry = {
           status: "denied",
@@ -118,8 +120,8 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
       setLog((current) => [entry, ...current].slice(0, 8));
       Vibration.vibrate(entry.status === "approved" ? 80 : [0, 90, 70, 90]);
       void queryClient.invalidateQueries({ queryKey: ["scan-summary", event.id] });
-      // "Already checked in" stays up: there's a decision to make.
-      if (entry.status !== "already_checked_in") {
+      // "Already checked in" and "Check their ID" stay up: there's a decision to make.
+      if (entry.status !== "already_checked_in" && entry.status !== "check_id") {
         setTimeout(() => setResult((current) => (current?.at === entry.at ? null : current)), RESULT_MS);
       }
     },
@@ -393,7 +395,36 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
           {(result.status !== "approved" || result.checkId || result.readmitted) && !!result.attendeeName && (
             <TextComponent className="mt-0.5 text-xs text-white/90">{result.message}</TextComponent>
           )}
-          {result.checkId && (
+          {/* A typed code: nobody gets in until staff say the ID matches. */}
+          {result.status === "check_id" && (
+            <View className="mt-3 flex-row gap-2">
+              <Pressable
+                onPress={() => void check(result.code, true, true)}
+                disabled={pending}
+                className="flex-1 items-center rounded-xl bg-white py-2.5"
+                accessibilityRole="button"
+              >
+                <TextComponent className="text-sm font-extrabold" style={{ color: "#0566D6" }}>Let them in</TextComponent>
+              </Pressable>
+              <Pressable onPress={() => setResult(null)} className="flex-1 items-center rounded-xl bg-white/25 py-2.5" accessibilityRole="button">
+                <TextComponent className="text-sm font-extrabold text-white">Doesn&apos;t match</TextComponent>
+              </Pressable>
+            </View>
+          )}
+          {/* A printed or saved ticket: typing its code goes through the ID check. */}
+          {result.typeCode && (
+            <Pressable
+              onPress={() => {
+                setResult(null);
+                setTyping(true);
+              }}
+              className="mt-3 items-center rounded-xl bg-white py-2.5"
+              accessibilityRole="button"
+            >
+              <TextComponent className="text-sm font-extrabold" style={{ color: "#b91c1c" }}>Type the code</TextComponent>
+            </Pressable>
+          )}
+          {result.checkId && result.status !== "check_id" && (
             <View className="mt-2 self-start rounded-full bg-white/25 px-3 py-1">
               <TextComponent className="text-xs font-extrabold text-white">Check their ID says {result.attendeeName}</TextComponent>
             </View>
