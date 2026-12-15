@@ -28,18 +28,22 @@ export type TPost = {
 
 type TPostsPage = { locked: boolean; total: number; items: TPost[]; nextCursor: string | null };
 
-const key = (username?: string | null, which: "posts" | "tagged" = "posts") =>
-  which === "posts" ? ["posts", "user", username] : ["posts", "user", username, "tagged"];
+/** Their posts, the ones they're tagged in, or just the last 24 hours (their circle). */
+type TWhichPosts = "posts" | "tagged" | "recent";
+
+const key = (username?: string | null, which: TWhichPosts = "posts") =>
+  which === "posts" ? ["posts", "user", username] : ["posts", "user", username, which];
 
 /** Someone's posts, newest first (locked when their profile is private to you). */
-export const useProfilePosts = (username?: string | null, which: "posts" | "tagged" = "posts") =>
+export const useProfilePosts = (username?: string | null, which: TWhichPosts = "posts") =>
   useInfiniteQuery({
     queryKey: key(username, which),
     enabled: !!username,
     initialPageParam: "",
     queryFn: async ({ pageParam }) => {
       const { data } = await getData<TPostsPage>(
-        `/posts/user/${encodeURIComponent(username!)}${which === "tagged" ? "/tagged" : ""}${pageParam ? `?cursor=${pageParam}` : ""}`
+        `/posts/user/${encodeURIComponent(username!)}${which === "tagged" ? "/tagged" : ""}`,
+        { params: { cursor: pageParam || undefined, recent: which === "recent" || undefined } }
       );
       return data?.data ?? { locked: false, total: 0, items: [], nextCursor: null };
     },
@@ -131,14 +135,14 @@ export type TCircle = {
   name: string;
   username: string | null;
   image: string | null;
-  /** Posts in the last week. */
+  /** Posts in the last 24 hours. */
   posts: number;
   latestAt: string | null;
-  /** Posted in the last day: a blue ring. */
+  /** Has posts in there: a blue ring. */
   fresh: boolean;
 };
 
-/** You, then the people you follow who posted in the last week, most recent first. */
+/** You, then the people you follow who posted in the last 24 hours, most recent first. */
 export const usePostCircles = (enabled: boolean) =>
   useQuery({
     queryKey: ["posts", "circles"],
