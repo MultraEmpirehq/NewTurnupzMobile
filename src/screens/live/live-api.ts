@@ -1241,6 +1241,8 @@ export type TMyOrder = {
   reference?: string | null;
   status: string;
   statusReason?: string | null;
+  /** Unpaid, and can still be paid for. */
+  canPay?: boolean;
   /** For an order waiting for payment: when its held seats are let go. */
   holdExpiresAt?: string | null;
   quantity: number;

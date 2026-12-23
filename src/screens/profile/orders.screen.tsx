@@ -58,6 +58,10 @@ const badgeOf = (order: TMyOrder) => {
   if (status === "COMPLETED") {
     return { label: order.total?.amount ? "Paid" : "Free", ...TONES.good };
   }
+  // Never paid for, and it's too late to now (the event is over, say).
+  if (status === "PENDING" && order.canPay === false) {
+    return { label: "Not paid", ...TONES.info };
+  }
   return { label: outcome.badge, ...TONES[outcome.tone] };
 };
 
@@ -221,7 +225,7 @@ const OrderReceipt = ({ order }: { order: TMyOrder }) => {
   const queryClient = useQueryClient();
   const [reopening, setReopening] = useState(false);
   const status = order.status?.toUpperCase();
-  const waiting = status === "PENDING";
+  const waiting = status === "PENDING" && order.canPay !== false;
   // A receipt is proof of payment: paid (or free) orders, and refunded ones.
   const hasReceipt = status === "COMPLETED" || status === "REFUNDED";
   const completePayment = async () => {
