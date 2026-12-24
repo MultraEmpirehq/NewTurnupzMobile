@@ -22,6 +22,8 @@ export const BRAND = {
   /** Pale blue tints for chips and fills. */
   blueTint: "#E5F7FF",
   blueTintDeep: "#E6F1FE",
+  /** Thin pale blue edge for blue-tint cards. */
+  blueLine: "#CCF0FF",
   /** Near-black text and dark surfaces. */
   ink: "#0B1D2A",
   black: "#000000",

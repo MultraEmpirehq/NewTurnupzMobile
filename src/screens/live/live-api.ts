@@ -179,6 +179,8 @@ export type TLiveUserTicket = {
   liveCode?: { secret: string; windowSeconds: number; serverTime: string } | null;
   /** Your own tickets: how many more times you can get a new code. */
   codeChangesLeft?: number;
+  /** Your own tickets: a dearer ticket is on sale and the organiser allows upgrades. */
+  canUpgrade?: boolean;
   /** Its latest transfer that wasn't cancelled; PENDING means it's on its way to someone. */
   transfer?: {
     id: string;
@@ -589,6 +591,50 @@ export const useLiveTickets = (eventId?: string) =>
 export const fetchOrder = async (orderId: string) => {
   const { data } = await getData<TLiveOrder>(`/order/${orderId}`);
   return data?.data;
+};
+
+export type TUpgradeOption = {
+  ticketId: string;
+  name: string;
+  price: TPrice;
+  /** Per ticket, tax included: what checkout charges. */
+  pay: TPrice;
+  left: number;
+  maxPerOrder: number | null;
+};
+
+/** What a ticket can move up to, or why not; ticketIds are yours that can move with it. */
+export const useTicketUpgrades = (ticketId?: string) =>
+  useQuery({
+    queryKey: ["ticket-upgrades", ticketId],
+    enabled: !!ticketId,
+    queryFn: async () => {
+      const { data } = await getData<{
+        eligible: boolean;
+        reason: string | null;
+        ticketIds: string[];
+        options: TUpgradeOption[];
+      }>(`/tickets/${ticketId}/upgrades`);
+      return data?.data;
+    }
+  });
+
+/** Moves tickets to a dearer type: a payment page to open, or done (paid with credit). */
+export const useUpgradeTickets = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { ticketIds: string[]; toTicketId: string; useCredit?: boolean }) => {
+      const { data } = await postData<
+        typeof body,
+        { orderId: string; status: string; redirectUrl?: string }
+      >("/order/upgrade", body);
+      return data?.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["live-user-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["credit"] });
+    }
+  });
 };
 
 /** A seated ticket's rows, seats per row and seats gone, refreshed while the buyer looks. */
