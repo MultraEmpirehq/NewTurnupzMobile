@@ -6,11 +6,14 @@ import { constructErrorMessage } from "@/api/functions";
 import TextComponent from "@/shared/components/text/text.component";
 import { onError, onSuccess } from "@/shared/components/status/toast";
 import { BRAND } from "@/shared/utils/brand-colors";
+import useUserStore from "@/shared/stores/user.store";
 
 type TRefundChoice = {
   id?: string;
   choiceUntil?: string | null;
-  toCard: { amount: number; formatted?: { withCurrency?: string } };
+  /** "Credit is in naira, so it's only for events in Nigeria." */
+  creditOnlyFor?: string | null;
+  toCard: { amount: number; currency?: { code?: string }; formatted?: { withCurrency?: string } };
 };
 
 const when = (iso: string) =>
@@ -18,13 +21,19 @@ const when = (iso: string) =>
 
 /**
  * Card or credit, while they can still choose; the same as on the website.
- * Credit is ready at once and lasts 12 months. Undecided, it goes to the card.
+ * Credit is ready at once and doesn't expire. Undecided, it goes to the card.
  */
 const RefundChoice = ({ refund }: { refund: TRefundChoice }) => {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<"card" | "credit" | null>(null);
+  const ownCurrency = useUserStore((state) => state.user?.platformCurrency);
   if (!refund.id || !refund.choiceUntil) return null;
   const amount = refund.toCard.formatted?.withCurrency ?? "";
+  // Bought from abroad (their own currency is another): say where credit works.
+  const onlyFor =
+    refund.creditOnlyFor && ownCurrency?.toUpperCase() !== refund.toCard.currency?.code?.toUpperCase()
+      ? refund.creditOnlyFor
+      : null;
 
   const choose = async (choice: "card" | "credit") => {
     setBusy(choice);
@@ -45,7 +54,7 @@ const RefundChoice = ({ refund }: { refund: TRefundChoice }) => {
   const takeCredit = () =>
     Alert.alert(
       `Take ${amount} as credit?`,
-      "It's ready now for your next tickets and lasts 12 months. You can't switch it back to your card after.",
+      `It's ready now for your next tickets and doesn't expire.${onlyFor ? ` ${onlyFor}` : ""} You can't switch it back to your card after.`,
       [
         { text: "Back", style: "cancel" },
         { text: "Take credit", onPress: () => void choose("credit") }
@@ -80,8 +89,9 @@ const RefundChoice = ({ refund }: { refund: TRefundChoice }) => {
       </TextComponent>
       <View className="flex-row gap-2">
         {option("card", "Back to my card", "In 5–10 working days", () => void choose("card"))}
-        {option("credit", "Turnupz Credit", "Ready now · lasts 12 months", takeCredit)}
+        {option("credit", "Turnupz Credit", "Ready now · doesn't expire", takeCredit)}
       </View>
+      {onlyFor ? <TextComponent className="text-xs text-zinc-600">{onlyFor}</TextComponent> : null}
     </View>
   );
 };

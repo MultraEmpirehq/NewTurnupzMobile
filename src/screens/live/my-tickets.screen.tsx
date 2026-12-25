@@ -32,6 +32,7 @@ import {
 } from "@/shared/utils/event-days";
 import { TICKET_LIST_BACKGROUND } from "./event-ticket-card";
 import TransferTicketSheet from "./transfer-ticket.sheet";
+import UpgradeTicketSheet from "./upgrade-ticket.sheet";
 import PassSheet from "./pass.sheet";
 import { useMyPasses } from "./live-api";
 import { OrderSheet } from "@/screens/profile/orders.screen";
@@ -305,6 +306,7 @@ const PassViewer = ({
 }) => {
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
+  const [upgrading, setUpgrading] = useState<TLiveUserTicket | null>(null);
   const queryClient = useQueryClient();
   const askToCancelPlace = (ticket: TLiveUserTicket, eventName?: string) =>
     Alert.alert(
@@ -359,6 +361,13 @@ const PassViewer = ({
       ]
     );
   };
+  // A dearer ticket is on sale and the organiser allows it; the sheet checks the rest.
+  const canUpgrade = (ticket: TLiveUserTicket) =>
+    !!ticket.canUpgrade &&
+    (ticket.status ?? "UN_USED") === "UN_USED" &&
+    ticket.registrationStatus !== "PENDING" &&
+    ticket.registrationStatus !== "REJECTED" &&
+    ticket.transfer?.status !== "PENDING";
   const passWidth = Math.min(360, width - 48);
   const count = group?.tickets.length ?? 0;
 
@@ -459,6 +468,16 @@ const PassViewer = ({
                     </Pressable>
                   </View>
                 )}
+                {canUpgrade(ticket) && !isPast(group.event) && (
+                  <Pressable
+                    onPress={() => setUpgrading(ticket)}
+                    accessibilityRole="button"
+                    className="h-11 flex-row items-center justify-center self-center rounded-full px-8"
+                    style={{ backgroundColor: BLUE }}
+                  >
+                    <TextComponent className="font-semibold text-white">Upgrade ticket</TextComponent>
+                  </Pressable>
+                )}
                 <View className="flex-row flex-wrap justify-center gap-2">
                   {!isPast(group.event) && <YourViewButton ticket={ticket} event={group.event} />}
                   {canTransfer(ticket) && !isPast(group.event) && (
@@ -514,6 +533,7 @@ const PassViewer = ({
         </TextComponent>
       </SafeAreaView>
       <OverlayToast />
+      <UpgradeTicketSheet ticket={upgrading} onClose={() => setUpgrading(null)} />
     </SafeModal>
   );
 };
