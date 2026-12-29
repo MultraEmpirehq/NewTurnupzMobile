@@ -22,7 +22,20 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.turnupz.app"
+      "bundleIdentifier": "com.turnupz.app",
+      "appleTeamId": "4T7AYPJV66",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Turnupz uses your camera to scan tickets at the door and to take photos and videos for posts.",
+        "NSMicrophoneUsageDescription": "Turnupz uses your microphone to record sound in videos you post.",
+        "NSPhotoLibraryUsageDescription": "Turnupz uses your photos so you can share pictures and videos in posts and chats.",
+        "NSLocationWhenInUseUsageDescription": "Turnupz uses your location to show you events near you.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Turnupz uses your location to show you events near you.",
+        "NSLocationAlwaysUsageDescription": "Turnupz uses your location to show you events near you.",
+        "NSFaceIDUsageDescription": "Turnupz uses Face ID to confirm it's you."
+      }
     },
     "android": {
       "adaptiveIcon": {

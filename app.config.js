@@ -4,7 +4,7 @@
 // scheme, so its plugin is only added once GOOGLE_IOS_CLIENT_ID is set; until
 // then the app builds without it and the Google button stays hidden.
 //
-// It also sets the Android build number from CI and the update channel.
+// It also sets the build numbers from CI and the update channel.
 const iosClientId = process.env.GOOGLE_IOS_CLIENT_ID;
 
 module.exports = ({ config }) => {
@@ -20,11 +20,13 @@ module.exports = ({ config }) => {
       }
     ]);
   }
-  // CI sets the Android build number so every Play upload is one higher.
+  // CI sets the build numbers so every store upload is one higher.
   const versionCode = Number(process.env.ANDROID_VERSION_CODE) || config.android?.versionCode;
+  const buildNumber = process.env.IOS_BUILD_NUMBER || config.ios?.buildNumber;
   return {
     ...config,
     plugins,
+    ios: { ...config.ios, buildNumber },
     android: { ...config.android, versionCode },
     // Builds made outside EAS ask the update server for this channel.
     updates: {
