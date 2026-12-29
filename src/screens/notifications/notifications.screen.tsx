@@ -13,6 +13,7 @@ import { BRAND } from "@/shared/utils/brand-colors";
 import { formatEventClock, formatEventDay } from "@/shared/utils/event-time";
 import useUserStore from "@/shared/stores/user.store";
 import { NotificationsPage } from "@/screens/profile/profile-settings.screen";
+import WalletScreen from "@/screens/profile/wallet.screen";
 import {
   TLiveEvent,
   eventPlace,
@@ -220,6 +221,8 @@ const NotificationsScreen = ({
   const isSignedIn = !!useUserStore((state) => state.userToken);
   const [filter, setFilter] = useState<TNotificationFilter>("all");
   const [showSettings, setShowSettings] = useState(false);
+  // Credit notices open the wallet, where Turnupz Credit lives.
+  const [showWallet, setShowWallet] = useState(false);
   const openPerson = usePeopleNav((state) => state.openPerson);
   const openFollowRequests = usePeopleNav((state) => state.openFollowRequests);
   const openPostWhenReady = useBlogReadsStore((state) => state.openPostWhenReady);
@@ -268,6 +271,7 @@ const NotificationsScreen = ({
   }, [items]);
 
   if (showSettings) return <NotificationsPage onBack={() => setShowSettings(false)} />;
+  if (showWallet) return <WalletScreen onBack={() => setShowWallet(false)} />;
 
   const open = (item: TNotification) => {
     if (!item.isRead) void markRead([item.id]);
@@ -290,6 +294,7 @@ const NotificationsScreen = ({
       rememberArrival(item.eventId, { src: srcOfHref(item.href) });
       onOpenEvent(item.eventId);
     }
+    else if (item.category === "CREDIT") setShowWallet(true);
     else if (item.category === "ORDER_UPDATES" || item.category === "TICKET_TRANSFERS") onOpenTickets();
   };
 
