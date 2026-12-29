@@ -15,7 +15,7 @@ import PostOptionsSheet from "@/screens/profile/post-options.sheet";
 import ReportPostSheet from "@/screens/profile/report-post.sheet";
 
 /**
- * Someone's recent posts, opened from their circle on Home: full screen, one
+ * Someone's posts from the last 24 hours, opened from their circle: full screen, one
  * photo at a time with bars along the top. Tap the right side for the next,
  * the left for the one before; each post's caption, who's tagged, the event
  * and the like/comment/share bar sit under its photos.
@@ -32,7 +32,7 @@ const PersonPostsViewer = ({
   onOpenPerson: (username: string) => void;
 }) => {
   const insets = useSafeAreaInsets();
-  const posts = useProfilePosts(person?.username);
+  const posts = useProfilePosts(person?.username, "recent");
   // Every photo of every post, newest post first, as pages.
   const pages = useMemo(
     () =>
@@ -90,7 +90,7 @@ const PersonPostsViewer = ({
         {posts.isLoading ? (
           <ActivityIndicator color={BRAND.blue} className="mt-24" />
         ) : !page ? (
-          <TextComponent className="mt-24 text-center text-sm text-white/70">No posts yet.</TextComponent>
+          <TextComponent className="mt-24 text-center text-sm text-white/70">Nothing in the last 24 hours.</TextComponent>
         ) : (
           <>
             {/* The post in the middle of the screen; its actions at the bottom. */}

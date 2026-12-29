@@ -25,6 +25,7 @@ import useUserStore from "@/shared/stores/user.store";
 import { constructErrorMessage } from "@/api/functions";
 import { patchData } from "@/api";
 import { BRAND, BRAND_GRADIENT } from "@/shared/utils/brand-colors";
+import { useBlogReadsStore } from "@/shared/stores/blog-reads.store";
 import { formatEventClock, formatEventDay, yourTime } from "@/shared/utils/event-time";
 import {
   TLiveChat,
@@ -94,6 +95,19 @@ const Avatar = ({ name, size = 30, dark }: { name?: string | null; size?: number
 
 type TRow = { type: "day"; id: string; label: string } | { type: "message"; id: string; message: TLiveChatMessage };
 
+/** The post an organiser's update points to: "/app/events/<event>/blog/<post>". */
+const postOf = (message: { href?: string | null; body?: string | null }) => {
+  const found = `${message.href ?? ""} ${message.body ?? ""}`.match(/\/app\/events\/([^/\s]+)\/blog\/([^/\s?#]+)/);
+  return found ? { eventId: found[1], postId: found[2] } : null;
+};
+
+/** A link shown as a button comes out of the text, as on the web. */
+const withoutLinks = (body: string) =>
+  body
+    .replace(/\s*Read it at\s+\/app\/events\/\S+/gi, "")
+    .replace(/\/app\/events\/\S+/g, "")
+    .trim();
+
 const ChatThreadScreen = ({
   chatId,
   chat: chatProp,
@@ -125,6 +139,7 @@ const ChatThreadScreen = ({
   const [sending, setSending] = useState(false);
   const [attachEvent, setAttachEvent] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
+  const openPostWhenReady = useBlogReadsStore((state) => state.openPostWhenReady);
 
   const isGroup = chat?.type === "EVENT_GROUP";
   // Friends' own group: senders show, and its Group info opens from the header.
@@ -350,13 +365,17 @@ const ChatThreadScreen = ({
     const ticketTransfer = message.metadata?.ticketTransfer;
     const caption = image && message.body === "Photo" ? null : message.body;
 
-    // In a group, the organiser's posts are updates for everyone: a dark card.
+    // In a group, the organiser's posts are updates for everyone: a light blue card.
     if (isGroup && fromOrganiser && !mine) {
       return (
         <View className="px-3 py-1">
-          <Pressable {...longPressFor(message.id)} className="rounded-[18px] p-3.5" style={{ backgroundColor: BRAND.ink }}>
+          <Pressable
+            {...longPressFor(message.id)}
+            className="rounded-[18px] p-3.5"
+            style={{ backgroundColor: BRAND.blueTint, borderWidth: 1, borderColor: BRAND.blueLine }}
+          >
             <View className="mb-1 flex-row items-center gap-1.5">
-              <TextComponent className="text-xs font-extrabold text-white">{message.senderName}</TextComponent>
+              <TextComponent className="text-xs font-extrabold" style={{ color: BRAND.ink }}>{message.senderName}</TextComponent>
               <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: BRAND.blue }}>
                 <TextComponent className="text-[9.5px] font-extrabold text-white">ORGANISER</TextComponent>
               </View>
@@ -364,8 +383,34 @@ const ChatThreadScreen = ({
             {!!image && (
               <CustomImage className="mb-2 h-40 w-full rounded-xl" imageClassName="size-full rounded-xl" source={{ uri: image }} contentFit="cover" />
             )}
-            {!!caption && <TextComponent className="text-[13px] leading-5 text-white">{caption}</TextComponent>}
-            <TextComponent className="mt-1 text-right text-[10.5px] text-white/60">{clock(message.createdAt)}</TextComponent>
+            {!!caption && (
+              <TextComponent className="text-[13px] leading-5" style={{ color: BRAND.ink }}>
+                {withoutLinks(caption)}
+              </TextComponent>
+            )}
+            <View className="mt-1.5 flex-row items-center justify-between gap-3">
+              {(() => {
+                // The post it's about, or the event for any other update.
+                const post = postOf(message);
+                const target = post?.eventId ?? (message.kind === "event-update" ? eventId : null);
+                if (!target || !onOpenEvent) return <View />;
+                return (
+                  <Pressable
+                    onPress={() => {
+                      if (post) openPostWhenReady(post.postId);
+                      onOpenEvent(target);
+                    }}
+                    accessibilityRole="link"
+                    hitSlop={6}
+                  >
+                    <TextComponent className="text-xs font-bold underline" style={{ color: BRAND.link }}>
+                      {post ? "Read the post" : "Open the event"}
+                    </TextComponent>
+                  </Pressable>
+                );
+              })()}
+              <TextComponent className="text-[10.5px] text-zinc-500">{clock(message.createdAt)}</TextComponent>
+            </View>
           </Pressable>
           {reactionsFor(message, false)}
         </View>

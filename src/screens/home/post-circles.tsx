@@ -9,13 +9,13 @@ import { TCircle, usePostCircles } from "@/screens/profile/posts-api";
 import PersonPostsViewer from "./person-posts.viewer";
 
 const SIZE = 60;
-/** A circle with a post in the last day: the brand blue ring; older: grey. */
+/** A circle with posts in it: the brand blue ring; yours with none: grey. */
 const ring = (circle: TCircle) => (circle.fresh ? BRAND.blue : BRAND.greyLine);
 
 /**
- * The circles at the top of Home: you first (tap to see yours, "+" to post),
- * then the people you follow who posted this week, the most recent first.
- * Tapping one opens their posts full screen.
+ * The circles above the chats: you first (tap to see yours, "+" to post), then
+ * the people you follow who posted in the last 24 hours, the most recent
+ * first. Tapping one opens those posts full screen; profiles keep them all.
  */
 const PostCircles = ({ onOpenEvent, onOpenPerson }: { onOpenEvent: (id: string) => void; onOpenPerson: (username: string) => void }) => {
   const circles = usePostCircles(true);
