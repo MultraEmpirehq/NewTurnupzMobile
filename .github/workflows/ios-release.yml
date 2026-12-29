@@ -8,6 +8,12 @@ name: iOS release
 # (Admin role), so certificates and profiles are made and kept by Apple.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub Mac to build on (Intel if Apple-chip Macs are busy)"
+        type: choice
+        options: [macos-15, macos-15-intel, macos-26]
+        default: macos-15
 
 concurrency:
   group: ios-release
@@ -15,9 +21,9 @@ concurrency:
 
 jobs:
   build:
-    # macos-15 has far more capacity than macos-26 and ships Xcode 26 too.
-    runs-on: macos-15
-    timeout-minutes: 90
+    # All three ship Xcode 26; pick another when one pool has no capacity.
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 120
     env:
       IOS_BUILD_NUMBER: ${{ github.run_number }}
     steps:
