@@ -71,9 +71,10 @@ export type TSignInMethods = {
   /** Accounts made with Google start without one. */
   password: boolean;
   google: { email: string; connectedAt: string } | null;
+  apple?: { email: string; connectedAt: string } | null;
 };
 
-/** How this account signs in: a password, Google, or both. */
+/** How this account signs in: a password, Google, Apple, or a mix. */
 export const useSignInMethods = () =>
   useQuery({
     queryKey: ["sign-in-methods"],
@@ -87,8 +88,9 @@ export const sendFirstPasswordCode = async () =>
 export const setFirstPassword = (body: { token: string; otp: string; password: string }) =>
   postData("/user/sign-in-methods/password", body);
 
-/** Stops Google opening this account (needs a password first). */
-export const disconnectGoogle = () => deleteData("/user/sign-in-methods/google");
+/** Stops Google or Apple opening this account (needs a password first). */
+export const disconnectProvider = (provider: "google" | "apple") =>
+  deleteData(`/user/sign-in-methods/${provider}`);
 
 /** Ends this session on the api (it leaves the devices list), then here. */
 export const logOut = async () => {
