@@ -2,6 +2,7 @@ import { isTwoFactorChallenge } from "@/shared/utils/trusted-device";
 import { Pressable, TouchableOpacity, View } from "react-native";
 import React, { memo, useCallback, useRef, useState } from "react";
 import AuthTicketLayout from "@/shared/components/auth-ticket/auth-ticket.layout";
+import AppleSignInButton from "@/shared/components/apple-sign-in/apple-sign-in-button.component";
 import GoogleSignInButton, {
   isGoogleSignInAvailable
 } from "@/shared/components/google-sign-in/google-sign-in-button.component";
@@ -169,6 +170,7 @@ const LandingScreen = () => {
   }, [trigger, getValues, intent, setWantsToHost, sendCode]);
 
   // Google lands in the same place as a password login.
+  // After Google or Apple hands back a Turnupz session.
   const onGoogleToken = useCallback(
     async (accessToken: string) => {
       setWantsToHost(intent === "organiser");
@@ -302,6 +304,12 @@ const LandingScreen = () => {
           <View className="h-[1px] flex-1 bg-black/10" />
         </View>
         <View className="gap-3">
+          <AppleSignInButton
+            onToken={onGoogleToken}
+            onChallenge={(challenge) => navigation.navigate("two-factor", { challenge })}
+            onError={onError}
+            disabled={busy}
+          />
           {isGoogleSignInAvailable && (
             <GoogleSignInButton
               onToken={onGoogleToken}

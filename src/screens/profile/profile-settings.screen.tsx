@@ -12,6 +12,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -57,7 +58,7 @@ import {
   TNotificationPreferences,
   TSession,
   changePassword,
-  disconnectGoogle,
+  disconnectProvider,
   logOut,
   sendFirstPasswordCode,
   setFirstPassword,
@@ -346,8 +347,8 @@ const PasswordPage = ({ onBack }: { onBack: () => void }) => {
 /* -------------------------------------------------------------------- sign-in */
 
 /**
- * How they sign in: Google (with Disconnect once they have a password) and
- * their password, or adding a first one with a code from their email.
+ * How they sign in: Google and Apple (each with Disconnect once they have a
+ * password) and their password, or adding a first one with a code from their email.
  */
 const SignInPage = ({ onBack, onChangePassword }: { onBack: () => void; onChangePassword: () => void }) => {
   useHardwareBack(onBack);
@@ -391,16 +392,16 @@ const SignInPage = ({ onBack, onChangePassword }: { onBack: () => void; onChange
     }
   };
 
-  const disconnect = () =>
-    Alert.alert(t("signIn.disconnectTitle"), t("signIn.disconnectBody"), [
+  const disconnect = (provider: "google" | "apple") =>
+    Alert.alert(t(`signIn.${provider}DisconnectTitle`), t("signIn.disconnectBody"), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("signIn.disconnect"),
         style: "destructive",
         onPress: () => {
-          void disconnectGoogle()
+          void disconnectProvider(provider)
             .then(() => {
-              onSuccess(t("signIn.disconnected"));
+              onSuccess(t(`signIn.${provider}Disconnected`));
               refresh();
             })
             .catch((error) => onError(errorText(error, t("signIn.failed"))));
@@ -408,33 +409,47 @@ const SignInPage = ({ onBack, onChangePassword }: { onBack: () => void; onChange
       }
     ]);
 
+  // Apple sign-in is iPhone only; elsewhere the row shows once it's connected.
+  const providers = (["google", "apple"] as const).filter(
+    (provider) => provider === "google" || Platform.OS === "ios" || !!data?.apple
+  );
+
   return (
     <Page title={t("settings.signIn")} onBack={onBack}>
       {!data ? (
         <Loading />
       ) : (
         <>
-          <Section title={t("signIn.google")}>
-            <View className="gap-1 px-4 py-4">
-              <TextComponent className="text-base font-semibold" style={{ color: INK }}>
-                {data.google ? t("signIn.googleConnected", { email: data.google.email }) : t("signIn.google")}
-              </TextComponent>
-              <TextComponent className="text-xs text-zinc-500">
-                {data.google
-                  ? data.password
-                    ? t("signIn.googleSince", { date: new Date(data.google.connectedAt).toLocaleDateString() })
-                    : t("signIn.needPassword")
-                  : t("signIn.googleNone", { email: data.email })}
-              </TextComponent>
-              {data.google && data.password && (
-                <Pressable onPress={disconnect} accessibilityRole="button" className="mt-2 h-10 items-center justify-center rounded-xl border border-zinc-200">
-                  <TextComponent className="text-sm font-bold" style={{ color: DANGER }}>
-                    {t("signIn.disconnect")}
+          {providers.map((provider) => {
+            const linked = data[provider];
+            return (
+              <Section key={provider} title={t(`signIn.${provider}`)}>
+                <View className="gap-1 px-4 py-4">
+                  <TextComponent className="text-base font-semibold" style={{ color: INK }}>
+                    {linked ? t("signIn.connected", { email: linked.email }) : t(`signIn.${provider}`)}
                   </TextComponent>
-                </Pressable>
-              )}
-            </View>
-          </Section>
+                  <TextComponent className="text-xs text-zinc-500">
+                    {linked
+                      ? data.password
+                        ? t("signIn.since", { date: new Date(linked.connectedAt).toLocaleDateString() })
+                        : t(`signIn.${provider}NeedPassword`)
+                      : t(`signIn.${provider}None`, { email: data.email })}
+                  </TextComponent>
+                  {linked && data.password && (
+                    <Pressable
+                      onPress={() => disconnect(provider)}
+                      accessibilityRole="button"
+                      className="mt-2 h-10 items-center justify-center rounded-xl border border-zinc-200"
+                    >
+                      <TextComponent className="text-sm font-bold" style={{ color: DANGER }}>
+                        {t("signIn.disconnect")}
+                      </TextComponent>
+                    </Pressable>
+                  )}
+                </View>
+              </Section>
+            );
+          })}
 
           <Section title={t("signIn.password")}>
             {data.password ? (
