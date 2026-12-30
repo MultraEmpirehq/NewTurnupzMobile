@@ -21,9 +21,10 @@
       "resizeMode": "contain"
     },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.turnupz.app",
       "appleTeamId": "4T7AYPJV66",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -80,6 +81,7 @@
       ],
       "./plugins/with-pod-deployment-target",
       "./plugins/with-scene-lifecycle",
+      "expo-apple-authentication",
       "./plugins/with-android-release-signing"
     ],
     "extra": {

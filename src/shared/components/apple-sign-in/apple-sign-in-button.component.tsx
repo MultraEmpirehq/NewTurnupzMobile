@@ -1,34 +1,124 @@
-import React, { memo } from "react";
-import { Pressable } from "react-native";
-import Svg, { Path } from "react-native-svg";
-import { onInfo } from "../status/toast";
-import TextComponent from "../text/text.component";
+import { isTwoFactorChallenge } from "@/shared/utils/trusted-device";
+import React, { memo, useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Platform, View } from "react-native";
+import { postData } from "@/api";
 
 /**
- * "Continue with Apple", in Apple's black style. Not wired up yet: Apple
- * sign-in is switched off on the backend for now, so tapping it says so
- * instead of starting a flow that can't finish. Once it's on, this exchanges
- * Apple's identity token at POST /auth/social like the Google button.
+ * "Continue with Apple" on iPhone, in Apple's own button. Apple's sheet gives
+ * an identity token (for the app's bundle ID, the audience the backend checks)
+ * and a one-time authorization code, which the backend keeps so deleting the
+ * account can revoke it. Apple only shares the name the first time, so it's
+ * sent along.
  */
-const AppleSignInButton: React.FC<{ disabled?: boolean }> = ({ disabled }) => (
-  <Pressable
-    onPress={() => onInfo("Sign in with Apple is coming soon.")}
-    disabled={disabled}
-    accessibilityRole="button"
-    accessibilityLabel="Continue with Apple"
-    className="h-12 flex-row items-center justify-center gap-3 rounded-full bg-black"
-    style={({ pressed }) => ({ opacity: pressed || disabled ? 0.7 : 1 })}
-  >
-    <Svg width={18} height={18} viewBox="0 0 24 24">
-      <Path
-        fill="#ffffff"
-        d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"
-      />
-    </Svg>
-    <TextComponent className="text-base font-medium text-white">
-      Continue with Apple
-    </TextComponent>
-  </Pressable>
-);
+
+type TSocialAuthResponse = {
+  accessToken?: string;
+  twoFactorRequired?: boolean;
+  challenge?: string;
+};
+
+type TSocialBody = {
+  provider: "APPLE";
+  idToken: string;
+  authorizationCode?: string;
+  firstName?: string;
+  lastName?: string;
+};
+
+type TAppleSignInButtonProps = {
+  /** Called with the Turnupz access token once the exchange succeeds. */
+  onToken: (accessToken: string) => Promise<void> | void;
+  /** Two-factor is on: ask for the code with this challenge. */
+  onChallenge?: (challenge: string) => void;
+  onError: (message: string) => void;
+  disabled?: boolean;
+};
+
+// Loaded only on iOS, so Android never touches the native module.
+const loadApple = () =>
+  require("expo-apple-authentication") as typeof import("expo-apple-authentication");
+
+const AppleSignInButton: React.FC<TAppleSignInButtonProps> = ({
+  onToken,
+  onChallenge,
+  onError,
+  disabled
+}) => {
+  const [isAvailable, setIsAvailable] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    loadApple()
+      .isAvailableAsync()
+      .then(setIsAvailable)
+      .catch(() => setIsAvailable(false));
+  }, []);
+
+  const signIn = useCallback(async () => {
+    if (disabled || isBusy) return;
+    setIsBusy(true);
+    const Apple = loadApple();
+    try {
+      const credential = await Apple.signInAsync({
+        requestedScopes: [
+          Apple.AppleAuthenticationScope.FULL_NAME,
+          Apple.AppleAuthenticationScope.EMAIL
+        ]
+      });
+      if (!credential.identityToken) {
+        onError("Apple didn't return a sign-in token. Please try again.");
+        return;
+      }
+      const { data } = await postData<TSocialBody, TSocialAuthResponse>(
+        "/auth/social",
+        {
+          provider: "APPLE",
+          idToken: credential.identityToken,
+          authorizationCode: credential.authorizationCode ?? undefined,
+          firstName: credential.fullName?.givenName ?? undefined,
+          lastName: credential.fullName?.familyName ?? undefined
+        }
+      );
+      if (isTwoFactorChallenge(data?.data)) {
+        onChallenge?.(data.data.challenge);
+        return;
+      }
+      const accessToken = data?.data?.accessToken;
+      if (!accessToken) {
+        onError("We couldn't sign you in with Apple. Please try again.");
+        return;
+      }
+      await onToken(accessToken.replace(/^Bearer\s+/i, ""));
+    } catch (error) {
+      // Closing Apple's sheet isn't an error.
+      if ((error as { code?: string })?.code === "ERR_REQUEST_CANCELED") return;
+      onError("We couldn't sign you in with Apple. Please try again.");
+    } finally {
+      setIsBusy(false);
+    }
+  }, [disabled, isBusy, onError, onToken, onChallenge]);
+
+  if (!isAvailable) return null;
+  const Apple = loadApple();
+
+  return (
+    <View style={{ opacity: disabled ? 0.6 : 1 }}>
+      {isBusy ? (
+        <View className="h-12 items-center justify-center rounded-full bg-black">
+          <ActivityIndicator color="#ffffff" />
+        </View>
+      ) : (
+        <Apple.AppleAuthenticationButton
+          buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK}
+          cornerRadius={24}
+          style={{ height: 48, width: "100%" }}
+          onPress={() => void signIn()}
+        />
+      )}
+    </View>
+  );
+};
 
 export default memo(AppleSignInButton);
