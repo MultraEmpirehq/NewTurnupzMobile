@@ -11,10 +11,12 @@ import { TUser, UserGender } from "@/shared/stores/user.store";
 import { getData } from "@/api";
 import { constructErrorMessage } from "@/api/functions";
 import { BRAND } from "@/shared/utils/brand-colors";
+import { cn } from "@/shared/utils/classnames";
 import { isValidPhone } from "@/shared/utils/phone";
 import PhoneField from "@/shared/components/form/phone-field/phone-field.component";
 import { Field, PrimaryButton } from "./profile-settings.screen";
 import { TProfileUpdate, updateProfile } from "./profile-api";
+import { useFirstError } from "@/shared/components/form/form-scroll-view";
 
 /**
  * Your details on the Edit profile page: what others see (names, username, bio,
@@ -51,6 +53,9 @@ const fromUser = (user: TUser): TForm => ({
   phone: user.phone ?? ""
 });
 
+/** The fields in the order they show, so a failed save scrolls to the first error. */
+const FIELD_ORDER = ["firstName", "lastName", "username", "bio", "website", "phone", "dateOfBirth", "gender"] as const;
+
 const ProfileInfoForm = ({
   user,
   onDirtyChange,
@@ -65,7 +70,10 @@ const ProfileInfoForm = ({
   const [saved, setSaved] = useState<TForm>(() => fromUser(user));
   const [saving, setSaving] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
+  // Once set, the date of birth can only change a couple of times.
+  const birthChangesLeft = user.dateOfBirth ? (user.dateOfBirthChangesLeft ?? null) : null;
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { field, showFirst } = useFirstError(FIELD_ORDER);
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "free" | "taken">("idle");
   const [usernameIssue, setUsernameIssue] = useState("That username is taken");
   const [username] = useDebounce(form.username.trim().toLowerCase(), 500);
@@ -125,7 +133,10 @@ const ProfileInfoForm = ({
       next.phone = "Check your phone number. It doesn't look right for that country.";
     }
     setErrors(next);
-    if (Object.values(next).some(Boolean)) return;
+    if (Object.values(next).some(Boolean)) {
+      showFirst(next);
+      return;
+    }
 
     // Only what changed goes up; cleared bio, website or phone go up empty.
     const body: TProfileUpdate = {};
@@ -148,7 +159,10 @@ const ProfileInfoForm = ({
       const api = (error as TApiErrorResponseType)?.response?.data as
         | { errors?: Record<string, string> }
         | undefined;
-      if (api?.errors) setErrors(api.errors);
+      if (api?.errors) {
+        setErrors(api.errors);
+        showFirst(api.errors);
+      }
       onError(constructErrorMessage(error as TApiErrorResponseType, "Failed to update profile"));
     } finally {
       setSaving(false);
@@ -160,13 +174,14 @@ const ProfileInfoForm = ({
       <View className="gap-4">
         <TextComponent className="px-1 text-xs font-bold text-zinc-500">About you</TextComponent>
         <View className="flex-row gap-4">
-          <View className="flex-1">
+          <View ref={field("firstName")} className="flex-1">
             <Field label="First Name" value={form.firstName} onChange={set("firstName")} error={errors.firstName} autoCapitalize="words" />
           </View>
-          <View className="flex-1">
+          <View ref={field("lastName")} className="flex-1">
             <Field label="Last Name" value={form.lastName} onChange={set("lastName")} error={errors.lastName} autoCapitalize="words" />
           </View>
         </View>
+        <View ref={field("username")}>
         <Field
           label="Username"
           value={form.username}
@@ -175,7 +190,11 @@ const ProfileInfoForm = ({
           error={errors.username || (usernameState === "taken" ? usernameIssue : undefined)}
           note={usernameState === "checking" ? "Checking…" : usernameState === "free" ? "Available" : undefined}
         />
+        </View>
+        <View ref={field("bio")}>
         <Field label="Bio" value={form.bio} onChange={set("bio")} multiline maxLength={160} error={errors.bio} placeholder="A line about you" />
+        </View>
+        <View ref={field("website")}>
         <Field
           label="Website"
           value={form.website}
@@ -185,6 +204,7 @@ const ProfileInfoForm = ({
           error={errors.website}
           placeholder="yoursite.com or a social link"
         />
+        </View>
       </View>
 
       <View className="gap-4">
@@ -194,6 +214,7 @@ const ProfileInfoForm = ({
             Only you can see these. We use them for your tickets and to keep your account safe.
           </TextComponent>
         </View>
+        <View ref={field("phone")}>
         <PhoneField
           look="settings"
           label="Phone"
@@ -202,24 +223,36 @@ const ProfileInfoForm = ({
           defaultCountry={user.countryCode ?? user.country}
           error={errors.phone}
         />
-        <View className="gap-1.5">
+        </View>
+        <View ref={field("dateOfBirth")} className="gap-1.5">
           <TextComponent className="px-1 text-sm font-semibold text-zinc-700">Date of Birth</TextComponent>
           <Pressable
             onPress={() => setDateOpen(true)}
+            disabled={birthChangesLeft === 0}
             accessibilityRole="button"
-            className="h-12 justify-center rounded-lg bg-white px-4"
+            accessibilityState={{ disabled: birthChangesLeft === 0 }}
+            className={cn("min-h-12 justify-center rounded-lg px-4", birthChangesLeft === 0 ? "bg-zinc-100" : "bg-white")}
             style={{ borderWidth: 1, borderColor: errors.dateOfBirth ? BRAND.danger : "rgba(0,0,0,0.12)" }}
           >
             <TextComponent className={form.dateOfBirth ? "text-base text-zinc-950" : "text-base text-zinc-400"}>
               {form.dateOfBirth ? format(new Date(form.dateOfBirth), "dd MMM yyyy") : "Select date"}
             </TextComponent>
           </Pressable>
-          {!!errors.dateOfBirth && (
+          {errors.dateOfBirth ? (
             <TextComponent className="px-1 text-xs" style={{ color: BRAND.danger }}>
               {errors.dateOfBirth}
             </TextComponent>
+          ) : (
+            birthChangesLeft !== null && (
+              <TextComponent className="px-1 text-xs text-zinc-500">
+                {birthChangesLeft === 0
+                  ? "Contact support to change this."
+                  : `You can change this ${birthChangesLeft === 1 ? "once more" : `${birthChangesLeft} more times`}.`}
+              </TextComponent>
+            )
           )}
         </View>
+        <View ref={field("gender")}>
         <SelectFieldComponent
           label="Gender"
           labelClassName="px-1 text-sm font-semibold text-zinc-700"
@@ -229,7 +262,8 @@ const ProfileInfoForm = ({
           error={errors.gender}
           onChange={(option) => set("gender")(String(option.value))}
         />
-        <Field label="Email" value={user.email ?? ""} onChange={() => undefined} note="Your sign-in email can't be changed here." />
+        </View>
+        <Field label="Email" value={user.email ?? ""} disabled note="Your sign-in email can't be changed here." />
       </View>
       {isDirty && <PrimaryButton label="Save changes" onPress={() => void save()} busy={saving} />}
       <DateModalComponent

@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ListSheet from "@/shared/components/modals/list-sheet";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, Vibration, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Vibration, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useQueryClient } from "@tanstack/react-query";
 import TextComponent from "@/shared/components/text/text.component";
@@ -10,6 +11,7 @@ import { BRAND } from "@/shared/utils/brand-colors";
 import { useScreenActive } from "@/shared/hooks/use-screen-active";
 import { useScanTriggerStore } from "@/shared/stores/scan-trigger.store";
 import { TScanEvent, TScanResult, readmitTicket, scanTicket, useScanSummary } from "./organiser-api";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const NIGHT = "#05111b";
 /** How long a result stays on screen before the next scan. */
@@ -171,7 +173,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
   const cameraOn = active && !!permission?.granted && !typing;
 
   return (
-    <ScrollView className="flex-1" style={{ backgroundColor: NIGHT }} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView keyboardDismissMode="interactive" bottomOffset={24} showsVerticalScrollIndicator={false} className="flex-1" style={{ backgroundColor: NIGHT }} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
       {/* Which event, and which day of a multi-day one. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingTop: 14 }}>
         {chips.map((item) => {
@@ -447,7 +449,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
                       placeholderTextColor="rgba(255,255,255,0.6)"
                       maxLength={200}
                       accessibilityLabel="Reason for letting them in again"
-                      className="h-10 flex-1 rounded-xl px-3 text-sm text-white"
+                      className="min-h-10 flex-1 rounded-xl px-3 text-sm text-white"
                       style={{ backgroundColor: "rgba(0,0,0,0.15)" }}
                     />
                     <Pressable
@@ -510,7 +512,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
             autoFocus
             returnKeyType="done"
             accessibilityLabel="Ticket code"
-            className="h-11 flex-1 rounded-xl px-3 text-sm text-white"
+            className="min-h-11 flex-1 rounded-xl px-3 text-sm text-white"
             style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
           />
           <Pressable
@@ -552,7 +554,7 @@ const ScanTab = ({ events, initialEventId }: { events: TScanEvent[]; initialEven
           ))}
         </View>
       )}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 };
 

@@ -2,9 +2,7 @@ import React, { memo, useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   Switch,
   View
 } from "react-native";
@@ -19,6 +17,8 @@ import { updateProfile } from "./profile-api";
 import { onError } from "@/shared/components/status/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { ProfilePhoto } from "./profile-photo";
+import { FormScrollView } from "@/shared/components/form/form-scroll-view";
+import { countryName } from "@/shared/utils/countries";
 
 /**
  * Edit profile, opened from the profile: your photo, then your details. Leaving
@@ -62,9 +62,7 @@ const EditProfileScreen = ({
   return (
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
       <BackHeader title="Edit profile" onBack={leave} />
-      <KeyboardAvoidingView className="flex-1" behavior="padding">
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
+      <FormScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 48, gap: 24 }}
         >
           <View className="items-center gap-3">
@@ -98,7 +96,7 @@ const EditProfileScreen = ({
             <View className="flex-1">
               <TextComponent className="text-sm font-bold text-zinc-950">Show my country on my profile</TextComponent>
               <TextComponent className="mt-0.5 text-xs text-zinc-500">
-                {user.country ? `People will see ${user.country} under your name.` : "We don't have your country yet."}
+                {user.country ? `People will see ${countryName(user.country)} under your name.` : "We don't have your country yet."}
               </TextComponent>
             </View>
             <Switch
@@ -110,8 +108,7 @@ const EditProfileScreen = ({
               accessibilityLabel="Show my country on my profile"
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </FormScrollView>
     </View>
   );
 };

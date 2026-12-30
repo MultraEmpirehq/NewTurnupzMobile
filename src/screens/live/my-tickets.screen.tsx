@@ -1,6 +1,7 @@
 import YourViewButton, { seatPlaceOf } from "./your-view.button";
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
+import { useTextScale } from "@/shared/hooks/use-text-scale";
 import { useQueryClient } from "@tanstack/react-query";
 import { constructErrorMessage } from "@/api/functions";
 import { onError, onSuccess } from "@/shared/components/status/toast";
@@ -574,6 +575,15 @@ const BODY_HEIGHT = 186;
 /** How much of the QR code shows on the card: the top half. */
 const QR_PEEK = 106;
 const CARD_HEIGHT = 72 + BODY_HEIGHT;
+/**
+ * How much taller a pass's header gets at a text scale (useTextScale): only
+ * its words grow (about 56 of its 72), not its padding or picture. The stack's
+ * peek and the card grow by this, so no pass has its lines cut in half.
+ */
+const headerGrowth = (scale: number) => Math.round(56 * (scale - 1));
+/** A pass's full height at a text scale; the words below the tear grow too. */
+const cardHeight = (scale: number) =>
+  CARD_HEIGHT + headerGrowth(scale) + Math.round(40 * (scale - 1));
 /** How much of each pass shows in the stack: its top, like cards in a wallet. */
 const PEEK = 80;
 /** A smooth glide (no bounce) whenever the wallet rearranges. */
@@ -602,6 +612,7 @@ const WalletStack = ({
   const stacked = [...groups].reverse();
   const open = stacked.find((g) => g.event.id === openId);
   const ordered = stacked;
+  const scale = useTextScale();
   return (
     <View className="px-4">
       {ordered.map((group, index) => {
@@ -609,7 +620,7 @@ const WalletStack = ({
         // Each pass tucks under the next, except right after the open one: the
         // passes below slide down out of its way, so it shows in full where it is.
         const marginTop =
-          index === 0 ? 0 : ordered[index - 1] === open ? 14 : PEEK - CARD_HEIGHT;
+          index === 0 ? 0 : ordered[index - 1] === open ? 14 : PEEK + headerGrowth(scale) - cardHeight(scale);
         return (
           <Animated.View
             key={group.event.id}
@@ -651,6 +662,7 @@ const WalletCard = ({
   onPress: () => void;
   onOpenPasses: () => void;
 }) => {
+  const scale = useTextScale();
   const past = isPast(group.event);
   const usable = group.tickets.filter(
     (t) => statusOf(t, group.event) === STATUS.UN_USED
@@ -667,7 +679,7 @@ const WalletCard = ({
     <View
       className="overflow-hidden rounded-3xl"
       style={{
-        height: CARD_HEIGHT,
+        height: cardHeight(scale),
         backgroundColor: "#ffffff",
         shadowColor: "#07141D",
         shadowOpacity: 0.18,
@@ -946,7 +958,7 @@ const LiveMyTicketsScreen = ({
           className="flex-row items-center gap-3 rounded-2xl bg-white p-4"
         >
           <View className="size-11 items-center justify-center rounded-2xl" style={{ backgroundColor: BRAND.blueDeep }}>
-            <TextComponent className="text-base font-extrabold text-white">✓</TextComponent>
+            <TextComponent allowFontScaling={false} className="text-base font-extrabold text-white">✓</TextComponent>
           </View>
           <View className="flex-1">
             <TextComponent className="text-xs font-bold uppercase" style={{ color: BRAND.blueDeep, letterSpacing: 1 }}>

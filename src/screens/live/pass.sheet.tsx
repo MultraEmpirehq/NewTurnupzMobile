@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
-import { ActivityIndicator, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { LinearGradient } from "expo-linear-gradient";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
@@ -11,6 +12,7 @@ import { formatEventClock, formatEventDay, yourTime } from "@/shared/utils/event
 import LiveTicketQr from "./live-ticket-qr";
 import { useNamePass, useOpenPass } from "./live-api";
 import { passLabel } from "@/shared/utils/pass-label";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const INK = "#0b1d2a";
 
@@ -22,6 +24,7 @@ const PassSheet = ({
   token: string | null;
   onClose: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   const { data: pass, isLoading, error } = useOpenPass(token);
   const naming = useNamePass(token);
   const [name, setName] = useState("");
@@ -39,7 +42,7 @@ const PassSheet = ({
         accessible={false}
       />
       <ModalKeyboardAvoider>
-        <View className="overflow-hidden rounded-t-3xl bg-white pb-10">
+        <View className="overflow-hidden rounded-t-3xl bg-white" style={sheetPadding}>
           {isLoading && (
             <ActivityIndicator className="my-16" color={BRAND.blueDeep} />
           )}
@@ -119,7 +122,7 @@ const PassSheet = ({
                     maxLength={80}
                     placeholder="Your name"
                     autoCapitalize="words"
-                    className="h-12 rounded-xl border border-zinc-200 px-3 text-base"
+                    className="min-h-12 rounded-xl border border-zinc-200 px-3 text-base"
                     style={{ color: INK }}
                   />
                   <Pressable

@@ -3,7 +3,13 @@ import { useLiveUserTickets } from "@/screens/live/live-api";
 import { useHardwareBack } from "@/shared/hooks/use-hardware-back";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pressable, StyleSheet, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from "react-native";
 import { ScreenActiveContext } from "@/shared/hooks/use-screen-active";
 import { useHomePlace } from "@/shared/hooks/use-home-place";
 import { StatusBar } from "expo-status-bar";
@@ -189,11 +195,15 @@ const PreviewBottomNav = ({
     (state) => state.screenReaderHints
   );
   const highContrast = useAccessibilityStore((state) => state.highContrast);
-  // Above Android's navigation buttons and the iPhone home bar, not under them.
+  // Above Android's navigation buttons, which can't be covered. On iPhone the
+  // bar tucks partly into the home bar's space, like the phone's own tab bars,
+  // with the icons still well clear of the swipe.
   const insets = useSafeAreaInsets();
+  const bottom =
+    Platform.OS === "ios" ? Math.max(insets.bottom - 14, 0) : insets.bottom;
   return (
     <View
-      style={{ height: (buttonLabels ? 76 : 68) + insets.bottom, paddingBottom: insets.bottom }}
+      style={{ height: (buttonLabels ? 76 : 68) + bottom, paddingBottom: bottom }}
       className={
         highContrast
           ? buttonLabels
@@ -303,6 +313,7 @@ const FeedCard = ({
 );
 
 const RefinedHomeFeedDesignScreen = () => {
+  const { width } = useWindowDimensions();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<TBottomNavId>("home");
   // A tapped phone notification opens My Tickets or Notifications.
@@ -525,7 +536,8 @@ const RefinedHomeFeedDesignScreen = () => {
       <StatusBar style="dark" />
       <View
         className="flex-1 w-full self-center bg-white"
-        style={{ maxWidth: 430 }}
+        // Phone-width on tablets; phones use their full width.
+        style={{ maxWidth: width >= 600 ? 430 : undefined }}
       >
         {inOrganiserMode && (
           <ScreenActiveContext.Provider value={!overlay}>

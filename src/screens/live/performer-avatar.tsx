@@ -46,7 +46,7 @@ export const PerformerAvatar = ({
         justifyContent: "center"
       }}
     >
-      <TextComponent className="font-bold text-white" style={{ fontSize: size * 0.34 }}>
+      <TextComponent allowFontScaling={false} className="font-bold text-white" style={{ fontSize: size * 0.34, lineHeight: size * 0.44 }}>
         {initialsOf(performer.name)}
       </TextComponent>
     </LinearGradient>

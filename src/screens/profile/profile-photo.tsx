@@ -53,7 +53,7 @@ export const ProfilePhoto = memo(
             style={{ width: "100%", height: "100%" }}
           />
         ) : (
-          <TextComponent className="font-bold" style={{ color: BRAND.blueDeep, fontSize: size * 0.34 }}>
+          <TextComponent allowFontScaling={false} className="font-bold" style={{ color: BRAND.blueDeep, fontSize: size * 0.34, lineHeight: size * 0.44 }}>
             {initialsOf(name)}
           </TextComponent>
         )}

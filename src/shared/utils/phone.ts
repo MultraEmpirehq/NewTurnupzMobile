@@ -6,6 +6,7 @@ import {
   parsePhoneNumberFromString
 } from "libphonenumber-js";
 import { COUNTRIES, PRIORITY_COUNTRY_CODES } from "./countries";
+import { deviceRegion } from "./device-region";
 
 export type { CountryCode };
 
@@ -21,9 +22,15 @@ export const dialCode = (country: CountryCode) => `+${getCountryCallingCode(coun
 
 export const flagOf = (country: CountryCode) => COUNTRIES.find((item) => item.code === country)?.flag ?? "";
 
-/** A country code we can use, from whatever the profile holds. */
+/**
+ * A country code we can use: the profile's country, else the phone's own
+ * region, else Nigeria.
+ */
 export const phoneCountryFrom = (code?: string | null): CountryCode =>
-  code && isSupportedCountry(code) ? code : FALLBACK_COUNTRY;
+  [code, deviceRegion].find(
+    (candidate): candidate is CountryCode =>
+      !!candidate && isSupportedCountry(candidate)
+  ) ?? FALLBACK_COUNTRY;
 
 /** The full number the api stores, from the country picked and what was typed. */
 export const fullPhone = (country: CountryCode, typed: string) => {

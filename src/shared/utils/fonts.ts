@@ -25,6 +25,14 @@ export const BRAND_FONTS = {
 
 export type TBrandFont = keyof typeof BRAND_FONTS;
 
+/**
+ * How far text follows the phone's text size: 1.5 is the top of the standard
+ * text-size slider on iPhone and Android. Larger accessibility sizes stop here,
+ * where layouts start to break; the app's own Larger text setting goes further
+ * in ways the screens allow for.
+ */
+export const MAX_FONT_SCALE = 1.5;
+
 /** The brand cuts by role, for the few places that set a family directly. */
 export const FONT = {
   light: "PlusJakartaSans-Light",

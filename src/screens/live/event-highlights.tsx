@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import * as ImagePicker from "expo-image-picker";
 import { Path, Svg } from "react-native-svg";
 import ClipPlayer from "@/shared/components/video/clip-player";
@@ -21,6 +22,7 @@ import {
   useEventHighlights,
   useRefreshHighlights
 } from "./highlights-api";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const ACCENT = "#00B2FF";
 
@@ -159,6 +161,7 @@ const AddPhotosSheet = ({
   visible: boolean;
   onClose: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   const refresh = useRefreshHighlights(eventId);
   const [picked, setPicked] = useState<TPickedMedia[]>([]);
   const [caption, setCaption] = useState("");
@@ -216,7 +219,7 @@ const AddPhotosSheet = ({
     <SafeModal visible={visible} transparent animationType="slide" onRequestClose={() => !sending && onClose()}>
       <Pressable className="flex-1 bg-black/40" onPress={() => !sending && onClose()} />
       <ModalKeyboardAvoider className="max-h-[90%]">
-        <View className="shrink rounded-t-3xl bg-white px-5 pb-8 pt-5">
+        <View className="shrink rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
           {sent ? (
             <View className="items-center gap-3 py-4">
               <TextComponent className="text-xl font-bold text-zinc-950">Posted</TextComponent>
@@ -233,7 +236,7 @@ const AddPhotosSheet = ({
               <TextComponent className="mt-1 text-sm text-zinc-500">
                 You can add {remaining} more. Clips up to {HIGHLIGHT_LIMITS.clipSeconds} seconds.
               </TextComponent>
-              <ScrollView className="mt-4" keyboardShouldPersistTaps="handled">
+              <ScrollView showsVerticalScrollIndicator={false} className="mt-4 shrink" keyboardShouldPersistTaps="handled">
                 <View className="flex-row flex-wrap gap-2">
                   {picked.map((item, index) => (
                     <View key={`${item.uri}-${index}`} className="overflow-hidden rounded-xl bg-zinc-900" style={{ width: 96, height: 96 }}>
@@ -253,7 +256,7 @@ const AddPhotosSheet = ({
                         hitSlop={6}
                         className="absolute right-1 top-1 size-6 items-center justify-center rounded-full bg-black/70"
                       >
-                        <TextComponent className="text-xs font-bold text-white">×</TextComponent>
+                        <TextComponent allowFontScaling={false} className="text-xs font-bold text-white">×</TextComponent>
                       </Pressable>
                     </View>
                   ))}
@@ -275,7 +278,7 @@ const AddPhotosSheet = ({
                   maxLength={140}
                   placeholder="Front row for this one"
                   placeholderTextColor="#a1a1aa"
-                  className="mt-2 h-12 rounded-xl border border-zinc-200 px-3 text-sm text-zinc-950"
+                  className="mt-2 min-h-12 rounded-xl border border-zinc-200 px-3 text-sm text-zinc-950"
                 />
 
                 <View className="mt-4 flex-row items-center justify-between rounded-xl border border-zinc-200 p-3">
@@ -296,7 +299,7 @@ const AddPhotosSheet = ({
                     className="mt-0.5 size-5 items-center justify-center rounded border"
                     style={{ borderColor: consent ? ACCENT : "#a1a1aa", backgroundColor: consent ? ACCENT : "transparent" }}
                   >
-                    {consent && <TextComponent className="text-xs font-bold text-white">✓</TextComponent>}
+                    {consent && <TextComponent allowFontScaling={false} className="text-xs font-bold text-white">✓</TextComponent>}
                   </View>
                   <TextComponent className="flex-1 text-sm text-zinc-700">
                     I took these, and anyone clearly in them is happy to be shared.

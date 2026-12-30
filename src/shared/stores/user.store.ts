@@ -51,6 +51,8 @@ export type TUser = {
   createdAt?: Date;
   gender?: UserGender;
   dateOfBirth?: Date;
+  /** Changes to the date of birth still allowed once it's set. */
+  dateOfBirthChangesLeft?: number;
   bio?: string;
   /** Show their country on their profile (off unless they turn it on). */
   showCountry?: boolean;

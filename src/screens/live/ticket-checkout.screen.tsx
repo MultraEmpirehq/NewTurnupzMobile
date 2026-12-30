@@ -9,14 +9,12 @@ import {
   AppState,
   Linking,
   Pressable,
-  ScrollView,
   Switch,
   StyleSheet,
-  KeyboardAvoidingView,
-  TextInput,
   useWindowDimensions,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Line, Path } from "react-native-svg";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import TextComponent from "@/shared/components/text/text.component";
@@ -50,11 +48,15 @@ import {
   checkoutTax,
   recordTicketPageView,
   useCreditBalance,
+  useCreditPreview,
   useEventTaxRates,
   useFeatures,
   useLiveTickets,
   useSavedCards
 } from "./live-api";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { earlyBirdNote } from "@/shared/utils/early-bird";
+import { MinusIcon, PlusIcon } from "@/shared/components/icons/plus-minus-icons";
 
 /** Most a buyer can pick when the ticket sets no limit of its own. */
 const DEFAULT_MAX = 10;
@@ -228,10 +230,22 @@ const LiveTicketCheckoutScreen = ({
       ?.amount ?? 0;
   // Paying with credit can be paused for everyone (Admin switch).
   const { creditSpending } = useFeatures();
-  const creditApplied =
-    !isFree && !isRegistration && creditSpending && useCredit
-      ? Math.min(creditAvailable, taxed.gross)
-      : 0;
+  // How much credit this order can use is asked of the api, which applies the
+  // same limits as checkout (4 tickets per event, a most per order).
+  const creditInPlay =
+    !isFree && !isRegistration && creditSpending && useCredit && creditAvailable > 0;
+  const { data: creditPreview } = useCreditPreview(
+    creditInPlay
+      ? {
+          items: lines.map((line) => ({ ticketId: line.ticket.id, quantity: line.quantity })),
+          ...(promo ? { promoCode: promo.code } : {})
+        }
+      : null
+  );
+  const creditApplied = creditInPlay
+    ? Math.min(creditPreview?.credit.amount ?? 0, taxed.gross)
+    : 0;
+  const creditNote = creditInPlay ? creditPreview?.note ?? null : null;
   const toPay = Math.max(taxed.gross - creditApplied, 0);
   const coveredByCredit = creditApplied > 0 && toPay === 0;
 
@@ -634,8 +648,9 @@ const LiveTicketCheckoutScreen = ({
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1">
-    <ScrollView
+    <KeyboardAwareScrollView keyboardDismissMode="interactive"
+      bottomOffset={24}
+      keyboardShouldPersistTaps="handled"
       className="flex-1 bg-zinc-50"
       stickyHeaderIndices={[0]}
       showsVerticalScrollIndicator={false}
@@ -724,6 +739,7 @@ const LiveTicketCheckoutScreen = ({
         const isSelected = count > 0;
         const max = maxFor(ticket);
         const unavailable = !!saleNote || soldOut;
+        const earlyBird = unavailable ? null : earlyBirdNote(ticket, event.timezone);
         return (
           <Pressable
             key={ticket.id}
@@ -752,6 +768,11 @@ const LiveTicketCheckoutScreen = ({
                         {saleNote}
                       </TextComponent>
                     )}
+                    {!!earlyBird && (
+                      <TextComponent className="mt-1.5 text-xs font-semibold" style={{ color: BRAND.link }}>
+                        {earlyBird}
+                      </TextComponent>
+                    )}
                   </View>
                   {soldOut ? (
                     <TicketChip label="Sold out" tone="danger" />
@@ -774,6 +795,12 @@ const LiveTicketCheckoutScreen = ({
                     </TextComponent>
                     <TextComponent className="text-base font-extrabold" style={{ color: BRAND.blueDeep }}>
                       {formatPrice(ticket.price)}
+                      {!!ticket.earlyBird && !!ticket.regularPrice && (
+                        <TextComponent className="text-sm font-normal text-zinc-400" style={{ textDecorationLine: "line-through" }}>
+                          {"  "}
+                          {formatPrice(ticket.regularPrice)}
+                        </TextComponent>
+                      )}
                     </TextComponent>
                   </View>
                   {isSelected && !unavailable && isRegistration ? (
@@ -794,7 +821,7 @@ const LiveTicketCheckoutScreen = ({
                         accessibilityLabel={count === 1 ? `Remove ${ticket.name}` : `One less ${ticket.name}`}
                         className="size-8 items-center justify-center rounded-full bg-zinc-100"
                       >
-                        <TextComponent className="font-bold text-zinc-500">-</TextComponent>
+                        <MinusIcon size={16} color="#71717A" />
                       </Pressable>
                       <TextComponent className="w-6 text-center font-bold text-zinc-950">
                         {count}
@@ -809,7 +836,7 @@ const LiveTicketCheckoutScreen = ({
                             : "size-8 items-center justify-center rounded-full bg-primary"
                         }
                       >
-                        <TextComponent className="font-bold text-white">+</TextComponent>
+                        <PlusIcon size={16} color={BRAND.white} />
                       </Pressable>
                     </View>
                   ) : (
@@ -921,7 +948,7 @@ const LiveTicketCheckoutScreen = ({
                     maxLength={20}
                     returnKeyType="done"
                     accessibilityLabel="Promo code"
-                    className="h-11 flex-1 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-950"
+                    className="min-h-11 flex-1 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-950"
                   />
                   <Pressable
                     disabled={!promoInput.trim() || promoChecking}
@@ -988,6 +1015,9 @@ const LiveTicketCheckoutScreen = ({
                 −{formatMoney(creditApplied, selected.price)}
               </TextComponent>
             </View>
+          )}
+          {!!creditNote && (
+            <TextComponent className="mt-1.5 text-xs text-zinc-500">{creditNote}</TextComponent>
           )}
           <View className="mt-3 flex-row flex-wrap justify-between gap-2 border-t border-zinc-100 pt-3">
             <TextComponent className="text-xs text-zinc-500">
@@ -1061,8 +1091,7 @@ const LiveTicketCheckoutScreen = ({
             : "You'll pay on a secure payment page. We never see your card number."}
         </TextComponent>
       )}
-    </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAwareScrollView>
   );
 };
 
@@ -1233,7 +1262,7 @@ const PayWith = ({
           className="h-7 w-10 items-center justify-center rounded-md"
           style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: BRAND.blueDeep }}
         >
-          <TextComponent className="font-bold" style={{ color: BRAND.blueDeep }}>+</TextComponent>
+          <PlusIcon size={14} color={BRAND.blueDeep} />
         </View>
         <View className="flex-1">
           <TextComponent className="text-sm font-bold text-zinc-950">

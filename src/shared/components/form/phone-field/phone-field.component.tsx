@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Path } from "react-native-svg";
 import LabelComponent from "@/shared/components/form/label/label.component";
 import ListSheet from "@/shared/components/modals/list-sheet";
@@ -63,7 +64,7 @@ const PhoneField = ({
 
   const isForm = look === "form";
   const borderColor = error ? BRAND.danger : isForm ? "rgba(0,0,0,0.2)" : "rgba(0,0,0,0.12)";
-  const shape = isForm ? "h-14 rounded-md" : "h-12 rounded-lg bg-white";
+  const shape = isForm ? "min-h-14 rounded-md" : "min-h-12 rounded-lg bg-white";
 
   return (
     <View className={isForm ? "gap-3" : "gap-1.5"}>

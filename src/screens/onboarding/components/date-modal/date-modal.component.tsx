@@ -101,6 +101,7 @@ const DateModalComponent: React.FC<{
 
           {step === "year" && (
             <FlatList
+              showsVerticalScrollIndicator={false}
               data={years}
               keyExtractor={(item) => String(item)}
               numColumns={YEAR_COLUMNS}

@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useState } from "react";
 import { initialsOf } from "@/shared/utils/initials";
-import { ActivityIndicator, FlatList, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SafeModal from "@/shared/components/modals/safe-modal";
@@ -53,7 +54,7 @@ export const PeopleToAdd = memo(
 
     return (
       <View className="flex-1">
-        <View className="mx-4 mt-3 h-11 flex-row items-center rounded-xl bg-white px-3">
+        <View className="mx-4 mt-3 min-h-11 flex-row items-center rounded-xl bg-white px-3">
           <TextInput
             value={q}
             onChangeText={setQ}
@@ -66,6 +67,7 @@ export const PeopleToAdd = memo(
           />
         </View>
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={people}
           keyExtractor={(person) => person.id}
           contentContainerStyle={{ paddingVertical: 8 }}
@@ -188,7 +190,7 @@ const NewGroupSheet = ({ visible, onClose, onCreated }: { visible: boolean; onCl
             placeholderTextColor="#a1a1aa"
             maxLength={60}
             accessibilityLabel="Group name"
-            className="h-12 text-base font-semibold text-zinc-950"
+            className="min-h-12 text-base font-semibold text-zinc-950"
           />
         </View>
         <TextComponent className="mx-5 mt-2 text-xs text-zinc-500">Plan something with friends: a hike, a trip, a night out.</TextComponent>

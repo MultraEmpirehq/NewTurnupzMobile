@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Switch, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Path } from "react-native-svg";
 import * as ImagePicker from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +16,8 @@ import { ClipTile } from "./clip-tile";
 import { PeopleToAdd } from "@/screens/live/new-group.sheet";
 import { useConnections } from "@/screens/people/people-api";
 import useUserStore from "@/shared/stores/user.store";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { PlusIcon } from "@/shared/components/icons/plus-minus-icons";
 
 const MAX_ITEMS = 10;
 
@@ -135,7 +138,7 @@ const NewPostSheet = ({
             }}
           />
         ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView keyboardDismissMode="interactive" bottomOffset={24} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {picked.map((item, index) => (
               <View key={item.uri + index} className="overflow-hidden rounded-2xl bg-zinc-200" style={{ width: 104, aspectRatio: 4 / 5 }}>
@@ -150,7 +153,7 @@ const NewPostSheet = ({
                   accessibilityLabel="Remove"
                   className="absolute right-1.5 top-1.5 size-7 items-center justify-center rounded-full bg-black/65"
                 >
-                  <TextComponent className="text-sm font-bold text-white">×</TextComponent>
+                  <TextComponent allowFontScaling={false} className="text-sm font-bold text-white">×</TextComponent>
                 </Pressable>
               </View>
             ))}
@@ -161,7 +164,7 @@ const NewPostSheet = ({
                 className="items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-white"
                 style={{ width: 104, aspectRatio: 4 / 5 }}
               >
-                <TextComponent className="text-2xl text-zinc-500">+</TextComponent>
+                <PlusIcon size={26} color="#71717A" strokeWidth={2} />
                 <TextComponent className="text-xs font-bold text-zinc-600">Add</TextComponent>
               </Pressable>
             )}
@@ -230,13 +233,13 @@ const NewPostSheet = ({
               </View>
               <Pressable onPress={() => setConsent(!consent)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }} className="flex-row items-start gap-2.5 px-1">
                 <View className="mt-0.5 size-5 items-center justify-center rounded-md border-2" style={{ borderColor: consent ? BRAND.blue : "#A1A1AA", backgroundColor: consent ? BRAND.blue : "transparent" }}>
-                  {consent && <TextComponent className="text-xs font-extrabold text-white">✓</TextComponent>}
+                  {consent && <TextComponent allowFontScaling={false} className="text-xs font-extrabold text-white">✓</TextComponent>}
                 </View>
                 <TextComponent className="flex-1 text-sm text-zinc-950">I took these, and anyone clearly in them is happy to be shared.</TextComponent>
               </Pressable>
             </>
           )}
-        </ScrollView>
+        </KeyboardAwareScrollView>
         )}
       </View>
     </SafeModal>

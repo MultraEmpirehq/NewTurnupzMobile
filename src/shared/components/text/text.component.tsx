@@ -3,7 +3,7 @@ import React, { forwardRef, memo } from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/shared/utils/classnames";
 import { useAccessibilityStore } from "@/shared/stores/accessibility.store";
-import { brandFontStyle } from "@/shared/utils/fonts";
+import { brandFontStyle, MAX_FONT_SCALE } from "@/shared/utils/fonts";
 const getTextClassName = cva(["text-text"], {
   variants: {
     size: {
@@ -58,10 +58,7 @@ const TextComponent = forwardRef<
       className={cn(getTextClassName({ size }), className)}
       ref={ref}
       style={[textStyle, brandFontStyle(className, textStyle)]}
-      // The phone's text size still counts, but only so far: past this, words
-      // outgrow their boxes and get cut off (common on Android). The app's own
-      // Larger text setting makes text bigger in a way the layouts allow for.
-      maxFontSizeMultiplier={1.25}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...props}
     >
       {children}

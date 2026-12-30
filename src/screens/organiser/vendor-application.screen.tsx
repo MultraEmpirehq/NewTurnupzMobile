@@ -984,7 +984,7 @@ const VendorApplicationScreen = ({ visible, onClose }: { visible: boolean; onClo
         </View>
 
         {/* Its own for each step, so each starts from the top. */}
-        <ScrollView key={showStatus ? "status" : step} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 24 }}>
+        <ScrollView showsVerticalScrollIndicator={false} key={showStatus ? "status" : step} className="flex-1" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingBottom: 24 }}>
           {verification.isLoading ? (
             <View className="items-center pt-16">
               <ActivityIndicator color={BRAND.blueDeep} accessibilityLabel="Loading" />

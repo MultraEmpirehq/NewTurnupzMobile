@@ -9,9 +9,9 @@ import {
   Pressable,
   ScrollView,
   Share,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import * as Clipboard from "expo-clipboard";
 import { WEB_APP_URL } from "@env";
 import { useQueryClient } from "@tanstack/react-query";
@@ -366,6 +366,7 @@ const EventOptionsSheet = ({
             it.
           </TextComponent>
           <ScrollView
+            keyboardShouldPersistTaps="handled"
             className="mt-2 max-h-72"
             showsVerticalScrollIndicator={false}
           >
@@ -440,7 +441,7 @@ const EventOptionsSheet = ({
             onChangeText={setNote}
             placeholder="Add a note (optional)"
             placeholderTextColor="#a1a1aa"
-            className="mb-2 h-11 rounded-xl bg-zinc-100 px-3 text-sm text-zinc-800"
+            className="mb-2 min-h-11 rounded-xl bg-zinc-100 px-3 text-sm text-zinc-800"
           />
           {chats.isLoading ? (
             <ActivityIndicator className="my-8" color={BLUE} />
@@ -452,6 +453,7 @@ const EventOptionsSheet = ({
             </TextComponent>
           ) : (
             <ScrollView
+              keyboardShouldPersistTaps="handled"
               className="max-h-80"
               showsVerticalScrollIndicator={false}
             >

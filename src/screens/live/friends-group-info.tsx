@@ -131,7 +131,7 @@ const FriendsGroupInfo = ({ groupId, onClose, onLeft }: { groupId: string; onClo
           }
         />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
           {/* Picture and name */}
           <View className="items-center pt-5">
             {group.image ? (

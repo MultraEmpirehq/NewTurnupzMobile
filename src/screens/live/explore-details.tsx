@@ -10,9 +10,9 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { LinearGradient } from "expo-linear-gradient";
 import { Circle, Path, Svg } from "react-native-svg";
 import { useDebounce } from "use-debounce";
@@ -228,6 +228,8 @@ export const PerformerProfileScreen = memo(
           <EmptyNote title="Performer not found" body="They may have been removed." />
         ) : (
           <FlatList
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             data={list}
             keyExtractor={(event) => event.id}
             renderItem={({ item }) => eventCard(item, onOpenEvent, onEventOptions)}
@@ -370,6 +372,7 @@ export const VenueDetailScreen = memo(
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title={venue.name} onBack={onBack} />
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={items}
           keyExtractor={(event) => event.id}
           renderItem={({ item }) => eventCard(item, onOpenEvent, onEventOptions)}
@@ -426,7 +429,7 @@ export const VenueDetailScreen = memo(
                 <TextComponent className="px-1 text-lg font-bold" style={{ color: BLUE }}>
                   Events at this venue
                 </TextComponent>
-                <View className="h-11 flex-row items-center gap-2 rounded-full border border-black/5 bg-white px-4">
+                <View className="min-h-11 flex-row items-center gap-2 rounded-full border border-black/5 bg-white px-4">
                   <TextInput
                     value={search}
                     onChangeText={setSearch}
@@ -497,6 +500,8 @@ export const PlannerDetailScreen = memo(
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title={name} onBack={onBack} />
         <FlatList
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           data={events}
           keyExtractor={(event) => event.id}
           renderItem={({ item }) => eventCard(item, onOpenEvent, onEventOptions)}
@@ -554,12 +559,13 @@ export const PlannersScreen = memo(
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title="Event planners" onBack={onBack} />
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={items}
           keyExtractor={(item) => item.id}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
             <View className="px-4 pb-3 pt-4">
-              <View className="h-11 flex-row items-center rounded-full border border-black/5 bg-white px-4">
+              <View className="min-h-11 flex-row items-center rounded-full border border-black/5 bg-white px-4">
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
