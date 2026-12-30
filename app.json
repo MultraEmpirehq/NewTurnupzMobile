@@ -79,6 +79,7 @@
         }
       ],
       "./plugins/with-pod-deployment-target",
+      "./plugins/with-scene-lifecycle",
       "./plugins/with-android-release-signing"
     ],
     "extra": {
