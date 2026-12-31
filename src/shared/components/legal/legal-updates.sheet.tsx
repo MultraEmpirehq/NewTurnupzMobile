@@ -65,7 +65,7 @@ const LegalUpdatesSheet = () => {
         <View className="mb-4 h-1 w-10 self-center rounded-full bg-zinc-200" />
         <TextComponent className="text-xl font-extrabold text-zinc-950">We&apos;ve updated our terms</TextComponent>
         <TextComponent className="mt-1 text-sm leading-5 text-zinc-600">Have a look, then accept to carry on.</TextComponent>
-        <ScrollView className="mt-4" contentContainerStyle={{ gap: 10 }}>
+        <ScrollView showsVerticalScrollIndicator={false} className="mt-4" contentContainerStyle={{ gap: 10 }}>
           {pending.map((item) => (
             <View key={item.versionId} className="rounded-2xl border border-zinc-200 p-4">
               <View className="flex-row items-start justify-between gap-3">

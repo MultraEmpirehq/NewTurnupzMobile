@@ -43,7 +43,7 @@ const PostViewersSheet = ({
         ) : people.length === 0 ? (
           <TextComponent className="px-5 py-6 text-sm text-zinc-500">Nobody yet. People who open it show here.</TextComponent>
         ) : (
-          <ScrollView>
+          <ScrollView showsVerticalScrollIndicator={false}>
             {people.map((person) => (
               <Pressable
                 key={person.id}

@@ -4,6 +4,8 @@ import "@styles/global.css";
 import "@/shared/utils/css-interop";
 import "@/shared/i18n";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { KeyboardDoneBar } from "@/shared/components/text-input/text-input.component";
 import { View } from "react-native";
 import { themes } from "@/shared/utils/colors";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -53,6 +55,8 @@ export default function App() {
   // }, []);
   return (
     <GestureHandlerRootView className="flex-1">
+      {/* Keeps whatever you're typing in above the keyboard, on both phones. */}
+      <KeyboardProvider>
       <QueryClientProvider client={queryClient}>
         <View className="flex-1" style={themes["light"]}>
           <SafeAreaProvider className="flex-1">
@@ -72,9 +76,12 @@ export default function App() {
             {/* Plays over the app, which loads underneath in the meantime. */}
             {!introDone && <BrandIntro onFinish={finishIntro} />}
             {introDone && !permissionsSeen && <PermissionsIntro />}
+            {/* Done above iPhone number pads, which have no key to close them. */}
+            <KeyboardDoneBar />
           </SafeAreaProvider>
         </View>
       </QueryClientProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

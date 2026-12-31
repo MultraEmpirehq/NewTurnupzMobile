@@ -1,5 +1,6 @@
 import { eventEndsAt } from "@/shared/utils/event-days";
 import { boostedFirst } from "@/shared/utils/boosted-first";
+import { deviceRegion } from "@/shared/utils/device-region";
 import { PerformerCard, PlannerCard, VenueCard } from "./discovery-cards";
 import PerformerPodium from "./performer-podium";
 import React, { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -8,10 +9,10 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  TextInput,
   useWindowDimensions,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQueryClient } from "@tanstack/react-query";
 import { Circle, Path, Svg } from "react-native-svg";
@@ -293,16 +294,6 @@ function Rail<T>({
 }
 
 /* --------------------------------- Screen -------------------------------- */
-
-/** The phone's region (e.g. "NG" from en-NG), to put local places first. */
-const deviceRegion = (() => {
-  try {
-    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    return new Intl.Locale(locale).maximize().region?.toUpperCase();
-  } catch {
-    return undefined;
-  }
-})();
 
 /** What a search or filter can show. */
 type TResultTab = "events" | "venues" | "performers" | "countries";
@@ -655,7 +646,7 @@ const LiveExploreScreen = ({
         </TextComponent>
       </View>
 
-      <View className="mx-4 h-12 flex-row items-center gap-2 rounded-full border border-black/5 bg-white px-4">
+      <View className="mx-4 min-h-12 flex-row items-center gap-2 rounded-full border border-black/5 bg-white px-4 py-1">
         <Svg width={18} height={18} viewBox="0 0 24 24">
           <Circle
             cx="11"
@@ -790,7 +781,7 @@ const LiveExploreScreen = ({
               onPress={() => setWhen(active ? undefined : value)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              className="w-14 items-center rounded-2xl py-2"
+              className="min-w-14 items-center rounded-2xl px-2 py-2"
               style={{ backgroundColor: active ? INK : "#ffffff" }}
             >
               <TextComponent

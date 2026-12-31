@@ -1,10 +1,10 @@
 import {
   // InputAccessoryView,
-  TextInput,
   TextInputProps,
   TouchableOpacity,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import React, {
   forwardRef,
   memo,

@@ -506,7 +506,7 @@ const LiveEventDetailScreen = ({
               style={{ backgroundColor: "#E5F7FF" }}
             >
               <View className="size-8 items-center justify-center rounded-full" style={{ backgroundColor: "#0577FA" }}>
-                <TextComponent className="text-sm font-extrabold text-white">✓</TextComponent>
+                <TextComponent allowFontScaling={false} className="text-sm font-extrabold text-white">✓</TextComponent>
               </View>
               <View className="flex-1">
                 <TextComponent className="text-sm font-bold text-zinc-950">

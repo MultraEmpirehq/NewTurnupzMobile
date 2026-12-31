@@ -2,11 +2,13 @@ import React, { memo, useEffect, useMemo, useState } from "react";
 import PostCircles from "@/screens/home/post-circles";
 import { initialsOf } from "@/shared/utils/initials";
 import { useOpenChatStore } from "@/shared/stores/open-chat.store";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Circle, Path } from "react-native-svg";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import { TurnupzIcon } from "@/shared/assets/images";
 import TextComponent from "@/shared/components/text/text.component";
+import ScreenTitle from "@/shared/components/screen-title/screen-title.component";
 import { onError, onSuccess } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
 import useUserStore from "@/shared/stores/user.store";
@@ -142,8 +144,8 @@ const ChatsScreen = ({
 
   return (
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
-      <View className="flex-row items-center justify-between px-5 pb-2 pt-1.5">
-        <TextComponent className="text-[26px] font-extrabold text-zinc-950">Messages</TextComponent>
+      <View className="flex-row items-center justify-between gap-3 px-5 pb-2 pt-1.5">
+        <ScreenTitle>Messages</ScreenTitle>
         <View className="flex-row gap-2">
         <Pressable
           onPress={() => setMakingGroup(true)}
@@ -181,7 +183,7 @@ const ChatsScreen = ({
           openChatWhenReady(groupId);
         }}
       />
-      <View className="mx-5 flex-row items-center gap-2 rounded-2xl border bg-white px-3.5" style={{ borderColor: "#EEF0F4", height: 42 }}>
+      <View className="mx-5 flex-row items-center gap-2 rounded-2xl border bg-white px-3.5" style={{ borderColor: "#EEF0F4", minHeight: 42 }}>
         <Svg width={16} height={16} viewBox="0 0 24 24">
           <Circle cx={11} cy={11} r={7} fill="none" stroke="#9AA3AF" strokeWidth={2.2} />
           <Path d="m20 20-3.5-3.5" fill="none" stroke="#9AA3AF" strokeWidth={2.2} strokeLinecap="round" />
@@ -197,6 +199,8 @@ const ChatsScreen = ({
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
@@ -386,8 +390,8 @@ const ChatsScreen = ({
                   <View className="items-end gap-1.5">
                     <TextComponent className="text-[11.5px] font-semibold text-zinc-400">{when(chat.lastActivityAt)}</TextComponent>
                     {unread > 0 ? (
-                      <View className="min-w-5 items-center rounded-full px-1.5" style={{ backgroundColor: chat.muted ? "#C7CDD6" : BRAND.blueDeep, height: 20 }}>
-                        <TextComponent className="text-[11px] font-extrabold leading-5 text-white">{unread > 99 ? "99+" : unread}</TextComponent>
+                      <View className="min-h-5 min-w-5 items-center justify-center rounded-full px-1.5" style={{ backgroundColor: chat.muted ? "#C7CDD6" : BRAND.blueDeep }}>
+                        <TextComponent className="text-[11px] font-extrabold text-white">{unread > 99 ? "99+" : unread}</TextComponent>
                       </View>
                     ) : chat.muted ? (
                       <TextComponent className="text-[10px] font-bold text-zinc-400">Muted</TextComponent>

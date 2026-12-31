@@ -1,5 +1,6 @@
 import React, { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { MAX_FONT_SCALE } from "@/shared/utils/fonts";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   Easing,
@@ -159,10 +160,16 @@ const IntroTicket: React.FC<TTicketProps> = ({ t, width }) => {
               ))}
             </Svg>
             <View>
-              <Text style={[styles.eyebrow, { fontSize: 11 * k }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.eyebrow, { fontSize: 11 * k }]}
+              >
                 ADMIT ONE
               </Text>
-              <Text style={[styles.headline, { fontSize: 18 * k }]}>
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[styles.headline, { fontSize: 18 * k }]}
+              >
                 Your next turn-up
               </Text>
             </View>
@@ -186,6 +193,7 @@ const IntroTicket: React.FC<TTicketProps> = ({ t, width }) => {
               ]}
             />
             <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[
                 styles.serial,
                 { fontSize: 11 * k, width: height, letterSpacing: 3 * k }
@@ -229,7 +237,10 @@ const IntroTicket: React.FC<TTicketProps> = ({ t, width }) => {
           ))}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.ready, { fontSize: 11 * k }]}>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={[styles.ready, { fontSize: 11 * k }]}
+          >
             READY TO SCAN
           </Text>
           {/* <Text

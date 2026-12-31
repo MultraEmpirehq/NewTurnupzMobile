@@ -114,7 +114,7 @@ export const MediaViewer = ({
               hitSlop={12}
               className="size-10 items-center justify-center rounded-full bg-white/15"
             >
-              <TextComponent className="text-xl text-white">✕</TextComponent>
+              <TextComponent allowFontScaling={false} className="text-xl text-white">✕</TextComponent>
             </Pressable>
           </View>
           {index !== null && (

@@ -119,10 +119,14 @@ SponsoredRail.displayName = "SponsoredRail";
 const fromPrice = (event: TLiveEvent) =>
   (
     event as TLiveEvent & {
-      eventTickets?: { ticketPrice?: { amount: number; formatted?: { withCurrency?: string } } | number }[];
+      eventTickets?: {
+        ticketPrice?: { amount: number; formatted?: { withCurrency?: string } } | number;
+        /** What it costs now: the early bird price while it's on. */
+        currentPrice?: { amount: number; formatted?: { withCurrency?: string } };
+      }[];
     }
   ).eventTickets
-    ?.map((ticket) => ticket.ticketPrice)
+    ?.map((ticket) => ticket.currentPrice ?? ticket.ticketPrice)
     .filter(
       (price): price is { amount: number; formatted?: { withCurrency?: string } } =>
         typeof price === "object" && (price?.amount ?? 0) > 0

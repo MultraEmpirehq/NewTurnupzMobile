@@ -1,5 +1,6 @@
 import React, { memo, useMemo, useState } from "react";
-import { FlatList, Pressable, TextInput, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import TextComponent from "@/shared/components/text/text.component";
@@ -9,6 +10,7 @@ import {
   PRIORITY_COUNTRY_CODES,
   TCountry
 } from "@/shared/utils/countries";
+import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
 
 // Where Turnupz runs first, then everyone else A to Z.
 const ORDERED: TCountry[] = [
@@ -53,8 +55,9 @@ const CountryPickerSheet = ({
         onPress={close}
         accessibilityLabel="Close"
       />
+      <ModalKeyboardAvoider className="max-h-[75%]">
       <View
-        className="h-[75%] rounded-t-3xl bg-white px-5 pt-3"
+        className="shrink rounded-t-3xl bg-white px-5 pt-3"
         style={{ paddingBottom: insets.bottom + 8 }}
       >
         <View className="mb-4 h-1 w-10 self-center rounded-full bg-zinc-200" />
@@ -65,13 +68,14 @@ const CountryPickerSheet = ({
           placeholder="Search countries"
           placeholderTextColor="#9aa5b1"
           autoCorrect={false}
-          className="mt-3 h-12 rounded-xl bg-[#f7f9fc] px-4 text-base text-black"
+          className="mt-3 min-h-12 rounded-xl bg-[#f7f9fc] px-4 text-base text-black"
         />
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={matches}
           keyExtractor={(country) => country.code}
           keyboardShouldPersistTaps="handled"
-          className="mt-2"
+          className="mt-2 shrink"
           ListEmptyComponent={
             <TextComponent className="py-6 text-center text-sm text-zinc-500">
               No country matches “{search.trim()}”
@@ -102,6 +106,7 @@ const CountryPickerSheet = ({
           }}
         />
       </View>
+      </ModalKeyboardAvoider>
     </SafeModal>
   );
 };

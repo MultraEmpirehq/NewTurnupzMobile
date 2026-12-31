@@ -7,6 +7,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { BRAND } from "@/shared/utils/brand-colors";
+import { MAX_FONT_SCALE } from "@/shared/utils/fonts";
 import { usePermissionsIntroStore } from "@/shared/stores/permissions-intro.store";
 
 const PinIcon = () => (
@@ -71,15 +72,34 @@ const PermissionsIntro = () => {
         <View style={styles.iconTile}>
           <PinIcon />
         </View>
-        <Text style={styles.title} accessibilityRole="header">
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={styles.title}
+          accessibilityRole="header"
+        >
           {t("permissionsIntro.title")}
         </Text>
-        <Text style={styles.text}>{t("permissionsIntro.location")}</Text>
-        <Text style={styles.small}>{t("permissionsIntro.locationPrivacy")}</Text>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={styles.text}
+        >
+          {t("permissionsIntro.location")}
+        </Text>
+        <Text
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
+          style={styles.small}
+        >
+          {t("permissionsIntro.locationPrivacy")}
+        </Text>
 
         <View style={styles.note}>
           <CameraIcon />
-          <Text style={styles.noteText}>{t("permissionsIntro.camera")}</Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={styles.noteText}
+          >
+            {t("permissionsIntro.camera")}
+          </Text>
         </View>
       </View>
 
@@ -93,7 +113,12 @@ const PermissionsIntro = () => {
           {asking ? (
             <ActivityIndicator color={BRAND.white} />
           ) : (
-            <Text style={styles.primaryText}>{t("permissionsIntro.allow")}</Text>
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={styles.primaryText}
+            >
+              {t("permissionsIntro.allow")}
+            </Text>
           )}
         </Pressable>
         <Pressable
@@ -102,7 +127,12 @@ const PermissionsIntro = () => {
           accessibilityRole="button"
           style={styles.secondary}
         >
-          <Text style={styles.secondaryText}>{t("permissionsIntro.notNow")}</Text>
+          <Text
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+            style={styles.secondaryText}
+          >
+            {t("permissionsIntro.notNow")}
+          </Text>
         </Pressable>
       </View>
     </Animated.View>

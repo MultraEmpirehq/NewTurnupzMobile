@@ -2,11 +2,13 @@ import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoi
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
 import React, { memo, useEffect, useState } from "react";
 import SafeModal from "@/shared/components/modals/safe-modal";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import TextComponent from "@/shared/components/text/text.component";
 import { onError, onSuccess } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
 import { REPORT_REASONS, reportEvent } from "./live-api";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 /** Flags an event to the moderators. The organiser never sees who sent it. */
 const ReportEventSheet = ({
@@ -20,6 +22,7 @@ const ReportEventSheet = ({
   eventName: string;
   onClose: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   // Several can be true at once: a scam with a wrong ticket link, say.
   const [reasons, setReasons] = useState<string[]>([]);
   const toggle = (value: string) =>
@@ -63,14 +66,14 @@ const ReportEventSheet = ({
     <SafeModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/40" onPress={() => !sending && onClose()} />
       <ModalKeyboardAvoider className="max-h-[85%]">
-      <View className="shrink rounded-t-3xl bg-white px-5 pb-8 pt-5">
+      <View className="shrink rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
         <TextComponent className="text-lg font-bold text-zinc-950">
           Report "{eventName}"
         </TextComponent>
         <TextComponent className="mt-1 text-sm text-zinc-500">
           Pick everything that's wrong. The organiser won't see who sent it.
         </TextComponent>
-        <ScrollView className="mt-4" keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} className="mt-4 shrink" keyboardShouldPersistTaps="handled">
           <View className="gap-2">
             {REPORT_REASONS.map((option) => {
               const isSelected = reasons.includes(option.value);

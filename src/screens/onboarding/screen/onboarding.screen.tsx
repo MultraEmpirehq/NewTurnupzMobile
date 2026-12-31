@@ -16,6 +16,7 @@ import { adultAgeMessage, isAdultBirthDate } from "@/shared/utils/age";
 import { COUNTRIES, countryByCode } from "@/shared/utils/countries";
 import DateModalComponent from "../components/date-modal/date-modal.component";
 import CountryPickerSheet from "../components/country-picker/country-picker.sheet";
+import { useFirstError } from "@/shared/components/form/form-scroll-view";
 
 const GENDERS: { value: UserGender; label: string }[] = [
   { value: UserGender.MALE, label: "Male" },
@@ -62,6 +63,9 @@ const FieldError = ({ message }: { message?: string }) =>
  * birthday, gender and country, plus an optional postcode and invite code.
  * Everything is saved together, then the app opens.
  */
+/** The fields in the order they show, so a failed save scrolls to the first error. */
+const FIELD_ORDER = ["firstName", "lastName", "username", "dateOfBirth", "gender", "country"] as const;
+
 const OnboardingScreen = () => {
   const user = useUserStore((state) => state.userNotVerifiedDetails ?? state.user);
   const setUser = useUserStore((state) => state.setUser);
@@ -69,6 +73,7 @@ const OnboardingScreen = () => {
   const { getUserDetails } = useUser();
   const [form, setForm] = useState<TForm>(() => prefill(user));
   const [errors, setErrors] = useState<TErrors>({});
+  const { field, showFirst } = useFirstError(FIELD_ORDER);
   const [saving, setSaving] = useState(false);
   const [pickingDate, setPickingDate] = useState(false);
   const [pickingCountry, setPickingCountry] = useState(false);
@@ -144,6 +149,7 @@ const OnboardingScreen = () => {
     setErrors(found);
     if (Object.keys(found).length) {
       onError("Check the highlighted fields");
+      showFirst(found);
       return;
     }
     setSaving(true);
@@ -195,7 +201,7 @@ const OnboardingScreen = () => {
     >
       <View className="gap-4">
         <View className="flex-row gap-3">
-          <View className="flex-1">
+          <View ref={field("firstName")} className="flex-1">
             <InputFieldComponent
               label="First name"
               placeholder="Ada"
@@ -206,7 +212,7 @@ const OnboardingScreen = () => {
               error={errors.firstName}
             />
           </View>
-          <View className="flex-1">
+          <View ref={field("lastName")} className="flex-1">
             <InputFieldComponent
               label="Last name"
               placeholder="Okafor"
@@ -219,7 +225,7 @@ const OnboardingScreen = () => {
           </View>
         </View>
 
-        <View>
+        <View ref={field("username")}>
           <InputFieldComponent
             label="Username"
             placeholder="ada.okafor"
@@ -245,7 +251,7 @@ const OnboardingScreen = () => {
           )}
         </View>
 
-        <View>
+        <View ref={field("dateOfBirth")}>
           <FieldLabel>Date of birth</FieldLabel>
           <Pressable
             onPress={() => setPickingDate(true)}
@@ -259,7 +265,7 @@ const OnboardingScreen = () => {
           <FieldError message={errors.dateOfBirth} />
         </View>
 
-        <View>
+        <View ref={field("gender")}>
           <FieldLabel>Gender</FieldLabel>
           <View className="flex-row gap-2">
             {GENDERS.map((option) => {
@@ -284,7 +290,7 @@ const OnboardingScreen = () => {
           <FieldError message={errors.gender} />
         </View>
 
-        <View>
+        <View ref={field("country")}>
           <FieldLabel>Country</FieldLabel>
           <Pressable
             onPress={() => setPickingCountry(true)}

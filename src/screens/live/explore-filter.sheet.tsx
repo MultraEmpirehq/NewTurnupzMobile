@@ -319,7 +319,7 @@ const ExploreFilterSheet: React.FC<TExploreFilterSheetProps> = ({
           </Pressable>
         </View>
 
-        <ScrollView contentContainerClassName="pb-6">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-6">
           <Section title="When">
             <View className="flex-row flex-wrap gap-2">
               <Option

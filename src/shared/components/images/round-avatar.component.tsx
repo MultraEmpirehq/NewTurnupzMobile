@@ -49,8 +49,13 @@ const RoundAvatar = ({
         />
       ) : (
         <TextComponent
+          allowFontScaling={false}
           className="font-bold"
-          style={{ color: BRAND.blueDeep, fontSize: size * 0.36 }}
+          style={{
+            color: BRAND.blueDeep,
+            fontSize: size * 0.36,
+            lineHeight: size * 0.46
+          }}
         >
           {initialsOf(name)}
         </TextComponent>

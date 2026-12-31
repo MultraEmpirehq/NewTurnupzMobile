@@ -1,7 +1,8 @@
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
 import React, { memo, useState } from "react";
 import SafeModal from "@/shared/components/modals/safe-modal";
-import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 import TextComponent from "@/shared/components/text/text.component";
@@ -158,7 +159,7 @@ const PersonPage = ({ username, onMessage }: { username: string; onMessage: (per
           <TextComponent className="mt-1 text-center text-sm text-zinc-500">They may have changed their username.</TextComponent>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 48 }}>
           <View className="flex-row items-center gap-4">
             <ProfilePhoto uri={p.image} name={p.name} size={84} ringColor={BRAND.white} />
             <View className="flex-1">
@@ -291,6 +292,8 @@ const ConnectionsPage = ({ username, which }: { username: string; which: "follow
         <ActivityIndicator className="mt-16" color={BRAND.blue} />
       ) : (
         <FlatList
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingVertical: 8 }}
@@ -317,7 +320,7 @@ const SearchPage = () => {
   return (
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
       <Header title="Find people" onBack={nav.back} />
-      <View className="mx-4 mt-3 flex-row items-center gap-2 rounded-2xl border bg-white px-3.5" style={{ borderColor: "#EEF0F4", height: 44 }}>
+      <View className="mx-4 mt-3 flex-row items-center gap-2 rounded-2xl border bg-white px-3.5" style={{ borderColor: "#EEF0F4", minHeight: 44 }}>
         <Svg width={16} height={16} viewBox="0 0 24 24">
           <Circle cx={11} cy={11} r={7} fill="none" stroke="#9AA3AF" strokeWidth={2.2} />
           <Path d="m20 20-3.5-3.5" fill="none" stroke="#9AA3AF" strokeWidth={2.2} strokeLinecap="round" />
@@ -341,6 +344,7 @@ const SearchPage = () => {
         <ActivityIndicator className="mt-10" color={BRAND.blue} />
       ) : (
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={results.data ?? []}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => item.id}
@@ -376,6 +380,8 @@ const RequestsPage = () => {
         <ActivityIndicator className="mt-16" color={BRAND.blue} />
       ) : (
         <FlatList
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           data={requests.data ?? []}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{ paddingVertical: 8 }}

@@ -14,6 +14,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Path, Svg } from "react-native-svg";
 import { useQueryClient } from "@tanstack/react-query";
 import TextComponent from "@/shared/components/text/text.component";
+import ScreenTitle from "@/shared/components/screen-title/screen-title.component";
 import RoundAvatar from "@/shared/components/images/round-avatar.component";
 import { onError } from "@/shared/components/status/toast";
 import useUserStore from "@/shared/stores/user.store";
@@ -63,6 +64,8 @@ import {
   useReferralMe
 } from "./profile-api";
 import { useEmptyCreditText } from "@/shared/hooks/use-empty-credit-text";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { countryName } from "@/shared/utils/countries";
 
 /**
  * Your profile: photo, name and bio over the blue banner, Edit and Share, your
@@ -253,9 +256,9 @@ const ProfileScreen = ({
     return (
       <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
         <BackHeader title="Invite friends" onBack={() => setPage(null)} />
-        <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <KeyboardAwareScrollView keyboardDismissMode="interactive" keyboardShouldPersistTaps="handled" bottomOffset={24} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
           <InviteFriendsCard />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     );
   }
@@ -317,6 +320,7 @@ const ProfileScreen = ({
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title="Saved events" onBack={() => setList(null)} />
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={savedEvents}
           keyExtractor={(event) => event.id}
           contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}
@@ -346,6 +350,7 @@ const ProfileScreen = ({
       <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
         <BackHeader title="Following" onBack={() => setList(null)} />
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={followed}
           keyExtractor={(item) => `${item.targetType}-${item.targetId}`}
           contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}
@@ -431,8 +436,8 @@ const ProfileScreen = ({
   if (!user) {
     return (
       <View className="flex-1 bg-white">
-        <View className="h-14 flex-row items-center justify-between px-5">
-          <TextComponent className="text-[26px] font-extrabold text-zinc-950">Profile</TextComponent>
+        <View className="h-14 flex-row items-center justify-between gap-3 px-5">
+          <ScreenTitle>Profile</ScreenTitle>
           {gear}
         </View>
         <View className="flex-1 items-center justify-center">
@@ -469,11 +474,12 @@ const ProfileScreen = ({
   return (
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 48 }}
         refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={refresh} tintColor={BRAND.blue} />}
       >
-        <View className="h-14 flex-row items-center justify-between px-5">
-          <TextComponent className="text-[26px] font-extrabold text-zinc-950">Profile</TextComponent>
+        <View className="h-14 flex-row items-center justify-between gap-3 px-5">
+          <ScreenTitle>Profile</ScreenTitle>
           {gear}
         </View>
 
@@ -497,7 +503,7 @@ const ProfileScreen = ({
             <View className="flex-1">
               <TextComponent numberOfLines={2} className="text-[21px] font-extrabold leading-7 text-zinc-950">{name}</TextComponent>
               <TextComponent numberOfLines={1} className="mt-0.5 text-[13px] text-zinc-500">
-                {[user.username ? `@${user.username}` : null, user.showCountry ? user.country : null]
+                {[user.username ? `@${user.username}` : null, user.showCountry && user.country ? countryName(user.country) : null]
                   .filter(Boolean)
                   .join(" · ")}
               </TextComponent>
@@ -633,11 +639,11 @@ const ProfileScreen = ({
                 className="flex-1 items-center px-0.5 pb-2.5"
                 style={on ? { borderBottomWidth: 2.5, borderBottomColor: BRAND.blue, marginBottom: -1 } : undefined}
               >
-                <View className="flex-row items-center gap-1">
-                  <TextComponent numberOfLines={1} className={on ? "text-[13px] font-bold text-zinc-950" : "text-[13px] font-bold text-zinc-400"}>
+                <View className="max-w-full flex-row items-center gap-1">
+                  <TextComponent numberOfLines={1} adjustsFontSizeToFit className={on ? "shrink text-[13px] font-bold text-zinc-950" : "shrink text-[13px] font-bold text-zinc-400"}>
                     {tab.label}
                   </TextComponent>
-                  <View className="rounded-full px-1.5" style={{ backgroundColor: on ? BRAND.blueTint : "#EEF0F4" }}>
+                  <View className="shrink-0 rounded-full px-1.5" style={{ backgroundColor: on ? BRAND.blueTint : "#EEF0F4" }}>
                     <TextComponent className="text-[11px] font-extrabold" style={{ color: on ? BRAND.blueDeep : "#71717A" }}>
                       {tab.count}
                     </TextComponent>

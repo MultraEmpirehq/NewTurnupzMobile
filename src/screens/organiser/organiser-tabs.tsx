@@ -176,6 +176,7 @@ export const TodayTab = memo(
 
     return (
       <ScrollView
+        showsVerticalScrollIndicator={false}
         className="flex-1"
         style={{ backgroundColor: BG }}
         contentContainerStyle={{ paddingBottom: 32 }}
@@ -195,10 +196,10 @@ export const TodayTab = memo(
             }
           ].map((stat) => (
             <View key={stat.label} className="flex-1 rounded-2xl bg-white px-3 py-3">
-              <TextComponent numberOfLines={1} className="text-lg font-extrabold text-zinc-950">
+              <TextComponent numberOfLines={1} adjustsFontSizeToFit className="text-lg font-extrabold text-zinc-950">
                 {loading ? "…" : stat.value}
               </TextComponent>
-              <TextComponent numberOfLines={1} className="text-[11px] text-zinc-500">
+              <TextComponent numberOfLines={2} className="text-[11px] text-zinc-500">
                 {stat.label}
               </TextComponent>
             </View>
@@ -320,6 +321,7 @@ export const EventsTab = memo(
 
     return (
       <ScrollView
+        showsVerticalScrollIndicator={false}
         className="flex-1"
         style={{ backgroundColor: BG }}
         contentContainerStyle={{ paddingBottom: 32 }}
@@ -407,7 +409,7 @@ export const MeTab = memo(
     onAttendee?: () => void;
     onWebOnly: (task: TWebOnlyTask) => void;
   }) => (
-    <ScrollView className="flex-1" style={{ backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView showsVerticalScrollIndicator={false} className="flex-1" style={{ backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 32 }}>
       {workspaces.length > 1 && (
         <>
           {sectionLabel("WORKING FOR")}

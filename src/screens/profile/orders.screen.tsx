@@ -10,9 +10,9 @@ import {
   Linking,
   Pressable,
   ScrollView,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { shareReceipt } from "./order-receipt-pdf";
 import * as Clipboard from "expo-clipboard";
@@ -258,7 +258,7 @@ const OrderReceipt = ({ order }: { order: TMyOrder }) => {
   const reference = order.reference ?? order.id;
   const image = event?.image ?? event?.medias?.[0];
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 }}>
       <View className="mx-4 mt-3 flex-row items-center gap-3 rounded-2xl bg-white p-4">
         <View className="size-14 overflow-hidden rounded-xl bg-zinc-100">
           {!!image && (

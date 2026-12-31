@@ -65,7 +65,7 @@ const BlogPostScreen = ({
   return (
     <SafeModal visible animationType="slide" onRequestClose={onClose}>
       <SafeAreaView className="flex-1 bg-white" edges={["bottom"]}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
           {cover ? (
             <CustomImage className="h-64 w-full" imageClassName="size-full" source={{ uri: cover }} contentFit="cover" />
           ) : (

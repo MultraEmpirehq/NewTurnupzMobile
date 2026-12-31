@@ -117,6 +117,8 @@ function BrandRefreshList<T>({
   }));
   const list = (
     <FlatList
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       key={resetKey}
       {...props}
       ref={flatListRef}
