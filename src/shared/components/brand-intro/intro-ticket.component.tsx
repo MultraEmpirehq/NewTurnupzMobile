@@ -39,7 +39,9 @@ import {
  * Two faces turned in 3D, with each hidden once it faces away; a soft shadow
  * underneath narrows as the ticket turns edge-on. The faces aren't cached as
  * bitmaps (unlike the rest of the intro): iOS smears rasterized layers while
- * they turn in 3D.
+ * they turn in 3D. Once the flip lands everything goes flat again: iOS draws a
+ * layer that's still in 3D from a resampled copy (soft text and code), and
+ * depth-sorts it, letting the shadow show through the card.
  */
 
 // The web ticket's 7×7 code.
@@ -70,39 +72,56 @@ const IntroTicket: React.FC<TTicketProps> = ({ t, width }) => {
 
   const holderStyle = useAnimatedStyle(() => {
     const rise = phase(t.value, T.ticketIn, easeOut);
+    const still = phase(t.value, T.flipHint);
+    // Flat for the flip, so only the faces turn in 3D (nested 3D blurs more).
+    if (rise >= 1 && still >= 1) return { opacity: 1, transform: [] };
+    // Lands flat from a tilt, then breathes a little, like it's held, settling
+    // as it peeks.
+    const breathe = (1 - still) * Math.sin(t.value / 700) * 3;
     return {
       opacity: rise,
       transform: [
         { perspective: 900 },
         { translateY: (1 - rise) * 70 },
-        // Lands flat from a tilt, then breathes a little, like it's held.
-        { rotateX: `${(1 - rise) * 40 + Math.sin(t.value / 700) * 3}deg` },
+        { rotateX: `${(1 - rise) * 40 + breathe}deg` },
         { scale: 0.88 + 0.12 * rise }
       ]
     };
   });
 
-  const frontStyle = useAnimatedStyle(() => {
-    const turn = angle(t.value);
+  /**
+   * A face's turn. Flat once it's within 3° of landing (about half a point,
+   * so the snap can't be seen): the eased flip spends its slow tail there,
+   * and that tail is then drawn sharp.
+   */
+  const faceStyle = (value: number, offset: number) => {
+    "worklet";
+    const base = angle(value);
+    const turn = base + offset;
+    const shown = Math.cos((turn * Math.PI) / 180) > 0;
+    if (phase(value, T.flip) > 0.5 && 180 - base < 3) {
+      return { opacity: shown ? 1 : 0, transform: [] };
+    }
     return {
-      opacity: Math.cos((turn * Math.PI) / 180) > 0 ? 1 : 0,
+      opacity: shown ? 1 : 0,
       transform: [{ perspective: 900 }, { rotateY: `${turn}deg` }]
     };
-  });
+  };
 
-  const backStyle = useAnimatedStyle(() => {
-    const turn = angle(t.value) + 180;
-    return {
-      opacity: Math.cos((turn * Math.PI) / 180) > 0 ? 1 : 0,
-      transform: [{ perspective: 900 }, { rotateY: `${turn}deg` }]
-    };
-  });
+  const frontStyle = useAnimatedStyle(() => faceStyle(t.value, 0));
+  const backStyle = useAnimatedStyle(() => faceStyle(t.value, 180));
 
   const shadowStyle = useAnimatedStyle(() => {
     const edgeOn = Math.abs(Math.cos((angle(t.value) * Math.PI) / 180));
+    // Set back in depth (it looks the same, as it has no perspective of its
+    // own), so a turning face never dips behind it and lets it show through.
     return {
       opacity: phase(t.value, T.ticketIn, easeOut),
-      transform: [{ scaleX: 0.25 + 0.75 * edgeOn }]
+      transform: [
+        {
+          matrix: [0.25 + 0.75 * edgeOn, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -60, 1]
+        }
+      ]
     };
   });
 
