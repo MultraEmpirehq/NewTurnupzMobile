@@ -1,8 +1,6 @@
 import React, { memo, useId } from "react";
 import {
-  KeyboardAvoidingView,
   Pressable,
-  ScrollView,
   StyleSheet,
   View
 } from "react-native";
@@ -12,6 +10,7 @@ import TextComponent from "../text/text.component";
 import BrandWordmark from "../brand-wordmark/brand-wordmark.component";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { BLUE, BLUE_DEEP } from "../brand-intro/intro-timeline";
+import { FormScrollView } from "../form/form-scroll-view";
 
 /**
  * The sign-in stage, shared with the web: the brand's night sky (stars and two
@@ -96,11 +95,8 @@ const AuthTicketLayout: React.FC<TAuthTicketLayoutProps> = ({
   <ContainerComponent isSafeAreaView className="flex-1" style={styles.page}>
     <NightSky />
 
-    <KeyboardAvoidingView
-      behavior="padding"
-      className="flex-1"
-    >
-      <ScrollView
+      <FormScrollView
+        className="flex-1"
         contentContainerClassName="grow px-horizontal pb-10"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -136,7 +132,7 @@ const AuthTicketLayout: React.FC<TAuthTicketLayoutProps> = ({
                 style={styles.stub}
               >
                 <View className="flex-row items-start justify-between">
-                  <View>
+                  <View className="flex-1 pr-3">
                     <TextComponent style={styles.admit}>
                       {stubKicker}
                     </TextComponent>
@@ -181,8 +177,7 @@ const AuthTicketLayout: React.FC<TAuthTicketLayoutProps> = ({
           </View>
           {footer && <View className="mt-5">{footer}</View>}
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </FormScrollView>
   </ContainerComponent>
 );
 
@@ -209,6 +204,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2.6
   },
   serial: {
+    flexShrink: 0,
     backgroundColor: "rgba(255, 255, 255, 0.22)",
     borderRadius: 999,
     paddingHorizontal: 10,

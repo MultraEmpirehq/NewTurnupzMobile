@@ -1,5 +1,6 @@
 import AuthTicketLayout from "@/shared/components/auth-ticket/auth-ticket.layout";
-import { ActivityIndicator, Pressable, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Switch, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import React, { memo, useCallback, useEffect, useState } from "react";
 import NumberKeyboardComponent from "@/shared/components/form/keyboards/number-keyboard.component";
 import OtpFormComponent from "@/shared/components/form/otp-form/otp-form.component";
@@ -96,7 +97,7 @@ const TwoFactorScreen = () => {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoFocus
-                className="h-12 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-[#0b1d2a]"
+                className="min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-[#0b1d2a]"
                 accessibilityLabel="Backup code"
               />
               {error && <TextComponent className="text-sm text-red-600">{error}</TextComponent>}

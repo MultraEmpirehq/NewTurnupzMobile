@@ -1261,3 +1261,7 @@ export const COUNTRIES: TCountry[] = [
 
 export const countryByCode = (code?: string | null) =>
   COUNTRIES.find((country) => country.code === code);
+
+/** A country's name from its code ("NG" → "Nigeria"); a name comes back as it is. */
+export const countryName = (value: string) =>
+  COUNTRIES.find((country) => country.code === value.toUpperCase())?.name ?? value;

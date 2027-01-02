@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
 import OverlayToast from "@/shared/components/status/toast/overlay-toast";
@@ -9,6 +10,7 @@ import { onError } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
 import { BRAND } from "@/shared/utils/brand-colors";
 import { TPostList, TPostPerson, usePostPrivacy, usePostPrivacyActions, usePrivacyPeople } from "./posts-api";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const LISTS: { list: TPostList; title: string; hint: string; empty: string }[] = [
   { list: "close_friend", title: "Close friends", hint: "See your posts when they're for close friends.", empty: "Nobody yet." },
@@ -43,6 +45,7 @@ const PostPrivacySheet = ({
   /** Just this one list (from Post settings), without the rest. */
   only?: TPostList;
 }) => {
+  const sheetPadding = useSheetPadding();
   const privacy = usePostPrivacy(visible);
   const actions = usePostPrivacyActions();
   const [adding, setAdding] = useState<TPostList | null>(null);
@@ -66,7 +69,7 @@ const PostPrivacySheet = ({
     <SafeModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/40" onPress={onClose} />
       <ModalKeyboardAvoider className="max-h-[88%]">
-        <View className="shrink rounded-t-3xl bg-white px-5 pb-8 pt-5">
+        <View className="shrink rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
           {adding ? (
             <>
               <View className="flex-row items-center justify-between">
@@ -82,10 +85,10 @@ const PostPrivacySheet = ({
                 onChangeText={setQuery}
                 placeholder="Search people who follow you"
                 placeholderTextColor="#a1a1aa"
-                className="mt-3 h-11 rounded-xl border border-zinc-200 px-3 text-sm text-zinc-950"
+                className="mt-3 min-h-11 rounded-xl border border-zinc-200 px-3 text-sm text-zinc-950"
                 autoCorrect={false}
               />
-              <ScrollView className="mt-2" keyboardShouldPersistTaps="handled">
+              <ScrollView showsVerticalScrollIndicator={false} className="mt-2 shrink" keyboardShouldPersistTaps="handled">
                 {people.isLoading ? (
                   <ActivityIndicator color={BRAND.blue} className="mt-6" />
                 ) : (people.data ?? []).length === 0 ? (
@@ -107,7 +110,7 @@ const PostPrivacySheet = ({
               </ScrollView>
             </>
           ) : (
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} className="shrink">
               {!only && (
               <>
               <TextComponent className="text-lg font-bold text-zinc-950">Who can see your posts</TextComponent>

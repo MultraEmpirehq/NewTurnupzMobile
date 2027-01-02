@@ -15,6 +15,7 @@ import {
   useQuery,
   useQueryClient
 } from "@tanstack/react-query";
+import { atCurrentPrice, TEarlyBird } from "@/shared/utils/early-bird";
 
 /**
  * The live data behind the booking flow: the same endpoints and shapes the web
@@ -131,6 +132,12 @@ export type TLiveTicket = {
   type?: string;
   link?: string;
   price: TPrice;
+  /** What a buyer pays now: the early bird price while it's on. */
+  currentPrice?: TPrice;
+  /** Set only while the early bird is on. */
+  earlyBird?: TEarlyBird | null;
+  /** Its usual price, once tickets are set to the price paid now (atCurrentPrice). */
+  regularPrice?: TPrice;
   quantity?: number;
   available?: number;
   visibility?: "public" | "private";
@@ -583,7 +590,8 @@ export const useLiveTickets = (eventId?: string) =>
       const { data } = await getData<TLiveTicket[]>(
         `/tickets?eventId=${eventId}`
       );
-      return data?.data ?? [];
+      // Priced as buyers pay now: the early bird while it's on.
+      return (data?.data ?? []).map(atCurrentPrice);
     },
     enabled: !!eventId
   });
@@ -770,6 +778,57 @@ export const useCreditBalance = (enabled = true) =>
     queryFn: async () => {
       const { data } = await getData<TCreditBalance[]>("/credit");
       return data?.data ?? [];
+    }
+  });
+
+/** What credit would pay of an order, by checkout's own rules (POST /order/credit-preview). */
+export type TCreditPreview = {
+  currency: string;
+  total: TPrice;
+  credit: TPrice;
+  toPay: TPrice;
+  covered: boolean;
+  /** Why credit stops short, when a rule does it (e.g. 4 tickets per event). */
+  note: string | null;
+};
+
+export type TCreditPreviewBody = {
+  items: { ticketId: string; quantity: number }[];
+  promoCode?: string;
+};
+
+/**
+ * What credit would pay of this order, asked of the api so it matches what
+ * checkout takes. Off (no body) when credit isn't in play.
+ */
+export const useCreditPreview = (body: TCreditPreviewBody | null) =>
+  useQuery({
+    queryKey: ["credit", "preview", body],
+    enabled: !!body && body.items.length > 0,
+    placeholderData: (previous) => previous,
+    queryFn: async () => {
+      const { data } = await postData<TCreditPreviewBody, TCreditPreview>(
+        "/order/credit-preview",
+        body!
+      );
+      return data?.data ?? null;
+    }
+  });
+
+/** The credit preview for an upgrade: same body as POST /order/upgrade. */
+export const useUpgradeCreditPreview = (
+  body: { ticketIds: string[]; toTicketId: string } | null
+) =>
+  useQuery({
+    queryKey: ["credit", "upgrade-preview", body],
+    enabled: !!body && body.ticketIds.length > 0,
+    placeholderData: (previous) => previous,
+    queryFn: async () => {
+      const { data } = await postData<
+        { ticketIds: string[]; toTicketId: string },
+        TCreditPreview
+      >("/order/upgrade/credit-preview", body!);
+      return data?.data ?? null;
     }
   });
 

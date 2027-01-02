@@ -1,5 +1,6 @@
 import React, { memo, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, Share, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, Share, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { WEB_APP_URL } from "@env";
 import RoundAvatar from "@/shared/components/images/round-avatar.component";
 import { CommentIcon, HeartIcon, ShareIcon } from "@/shared/components/icons/social-icons";
@@ -195,6 +196,8 @@ export const CommentsSheet = ({
             <TextComponent className="text-xs text-zinc-500">{likes} {likes === 1 ? "like" : "likes"}</TextComponent>
           </View>
           <FlatList
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             data={items}
             keyExtractor={(comment) => comment.id}
             style={{ maxHeight: 420 }}
@@ -254,7 +257,7 @@ export const CommentsSheet = ({
               placeholderTextColor="#71717A"
               maxLength={500}
               accessibilityLabel="Add a comment"
-              className="h-11 flex-1 rounded-full bg-zinc-100 px-4 text-sm text-zinc-950"
+              className="min-h-11 flex-1 rounded-full bg-zinc-100 px-4 text-sm text-zinc-950"
             />
             <Pressable onPress={() => void send()} disabled={sending || !text.trim()} accessibilityRole="button" className="h-11 justify-center px-2">
               {sending ? (

@@ -18,10 +18,12 @@ import {
   TPrice,
   fetchOrder,
   useCreditBalance,
+  useUpgradeCreditPreview,
   useFeatures,
   useTicketUpgrades,
   useUpgradeTickets
 } from "./live-api";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const INK = "#0b1d2a";
 
@@ -43,6 +45,7 @@ const UpgradeTicketSheet = ({
   ticket: TLiveUserTicket | null;
   onClose: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   const { data, isLoading, error } = useTicketUpgrades(ticket?.id);
   const upgrade = useUpgradeTickets();
   const { creditSpending } = useFeatures();
@@ -78,7 +81,17 @@ const UpgradeTicketSheet = ({
       (row) =>
         row.currency.toUpperCase() === option?.pay.currency?.code?.toUpperCase()
     )?.available.amount ?? 0;
-  const creditUsed = creditSpending && useCredit ? Math.min(credit, total) : 0;
+  // This ticket first, then the others bought with it.
+  const ids = ticket
+    ? [ticket.id, ...together.filter((id) => id !== ticket.id)].slice(0, quantity)
+    : [];
+  // What credit pays is asked of the api, with checkout's own limits.
+  const creditInPlay = creditSpending && useCredit && credit > 0 && total > 0 && !!option;
+  const { data: creditPreview } = useUpgradeCreditPreview(
+    creditInPlay && option ? { ticketIds: ids, toTicketId: option.ticketId } : null
+  );
+  const creditUsed = creditInPlay ? Math.min(creditPreview?.credit.amount ?? 0, total) : 0;
+  const creditNote = creditInPlay ? creditPreview?.note ?? null : null;
 
   const finish = (name: string) => {
     onSuccess(`Upgraded to ${name}`);
@@ -117,11 +130,6 @@ const UpgradeTicketSheet = ({
   const pay = async () => {
     if (!ticket || !option) return;
     try {
-      // This ticket first, then the others bought with it.
-      const ids = [
-        ticket.id,
-        ...together.filter((id) => id !== ticket.id)
-      ].slice(0, quantity);
       const created = await upgrade.mutateAsync({
         ticketIds: ids,
         toTicketId: option.ticketId,
@@ -177,7 +185,7 @@ const UpgradeTicketSheet = ({
         onPress={onClose}
         accessible={false}
       />
-      <View className="rounded-t-3xl bg-white px-5 pb-10 pt-5">
+      <View className="rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
         <TextComponent className="text-lg font-bold" style={{ color: INK }}>
           Upgrade your ticket
         </TextComponent>
@@ -284,6 +292,7 @@ const UpgradeTicketSheet = ({
                         className="size-9 items-center justify-center rounded-full border border-zinc-200"
                       >
                         <TextComponent
+                          allowFontScaling={false}
                           className="text-lg font-bold"
                           style={{ color: INK }}
                         >
@@ -315,6 +324,10 @@ const UpgradeTicketSheet = ({
                   accessibilityLabel="Use Turnupz Credit"
                 />
               </View>
+            )}
+
+            {!!creditNote && (
+              <TextComponent className="mt-2 text-xs text-zinc-500">{creditNote}</TextComponent>
             )}
 
             {button(

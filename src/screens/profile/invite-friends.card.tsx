@@ -1,5 +1,6 @@
 import React, { memo, useState } from "react";
-import { Pressable, Share, TextInput, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import * as Clipboard from "expo-clipboard";
 import { WEB_APP_URL } from "@env";
 import { useQueryClient } from "@tanstack/react-query";

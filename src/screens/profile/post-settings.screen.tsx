@@ -147,7 +147,7 @@ const PostSettingsScreen = ({
             <TextComponent className="p-8 text-center text-sm text-zinc-500">We couldn&apos;t load your settings.</TextComponent>
           )
         ) : (
-          <ScrollView contentContainerStyle={{ paddingBottom: 32 + insets.bottom }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 + insets.bottom }}>
             <Heading>Who sees your posts</Heading>
             <Group>
               <Choice title="Followers" hint="Everyone who follows you" on={data.audience === "followers"} disabled={busy} onPress={() => audience("followers")} />

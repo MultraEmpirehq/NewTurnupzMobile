@@ -7,6 +7,7 @@ import { onError, onSuccess } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
 import { BRAND } from "@/shared/utils/brand-colors";
 import { TPost, usePostPrivacyActions } from "./posts-api";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const Action = ({ label, onPress, danger, busy }: { label: string; onPress: () => void; danger?: boolean; busy?: boolean }) => (
   <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" className="flex-row items-center justify-between rounded-2xl bg-zinc-50 px-4 py-3.5">
@@ -31,6 +32,7 @@ const PostOptionsSheet = ({
   /** Its author muted: leave the viewer. */
   onGone: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   const actions = usePostPrivacyActions();
   const [muting, setMuting] = useState(false);
 
@@ -52,7 +54,7 @@ const PostOptionsSheet = ({
   return (
     <SafeModal visible={!!post} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 bg-black/40" onPress={onClose} />
-      <View className="max-h-[80%] gap-2 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+      <View className="max-h-[80%] gap-2 rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
         <TextComponent className="mb-1 text-lg font-bold text-zinc-950">{post?.author.name}</TextComponent>
         <Action label={`Mute ${post?.author.name ?? "their"}'s posts`} busy={muting} onPress={() => void mute()} />
         <Action label="Report post" danger onPress={() => { if (post) { onClose(); onReport(post.id); } }} />

@@ -6,6 +6,7 @@ import { legalPath } from "@/shared/components/legal/legal-updates.sheet";
 import Svg, { Path } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import TextComponent from "@/shared/components/text/text.component";
+import ScreenTitle from "@/shared/components/screen-title/screen-title.component";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
 import { onError, onSuccess } from "@/shared/components/status/toast";
 import { constructErrorMessage } from "@/api/functions";
@@ -307,8 +308,8 @@ const NotificationsScreen = ({
 
   return (
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
-      <View className="flex-row items-center justify-between px-5 pb-2 pt-1.5">
-        <TextComponent className="text-[26px] font-extrabold text-zinc-950">Notifications</TextComponent>
+      <View className="flex-row items-center justify-between gap-3 px-5 pb-2 pt-1.5">
+        <ScreenTitle>Notifications</ScreenTitle>
         <View className="flex-row items-center gap-3">
           {!!unread.data && (
             <Pressable onPress={() => void markAllRead()} accessibilityRole="button" hitSlop={8}>
@@ -331,6 +332,7 @@ const NotificationsScreen = ({
       </View>
 
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={refresh} tintColor={BRAND.blue} />}
         onScroll={({ nativeEvent }) => {

@@ -10,15 +10,14 @@ import { BRAND } from "@/shared/utils/brand-colors";
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   ScrollView,
   Switch,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { usePhoneAlertsAllowed } from "@/shared/push/push";
 import Constants from "expo-constants";
 import { TFunction } from "i18next";
@@ -72,6 +71,8 @@ import {
 } from "./profile-api";
 import { useEmptyCreditText } from "@/shared/hooks/use-empty-credit-text";
 import TwoFactorSettings from "./two-factor-settings";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { cn } from "@/shared/utils/classnames";
 
 /**
  * Settings, and the pages behind each row. Every switch and form here talks
@@ -198,11 +199,13 @@ export const Field = ({
   secure,
   keyboard,
   autoCapitalize = "sentences",
-  placeholder
+  placeholder,
+  disabled
 }: {
   label: string;
   value: string;
-  onChange: (text: string) => void;
+  /** Left out for a field you can only read (disabled). */
+  onChange?: (text: string) => void;
   note?: string;
   error?: string;
   multiline?: boolean;
@@ -211,6 +214,8 @@ export const Field = ({
   keyboard?: "default" | "email-address" | "phone-pad" | "url" | "number-pad";
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   placeholder?: string;
+  /** Shown but not editable, greyed out (like the sign-in email). */
+  disabled?: boolean;
 }) => (
   <View className="gap-1.5">
     <View className="flex-row items-end justify-between px-1">
@@ -232,7 +237,12 @@ export const Field = ({
       autoCorrect={!secure && keyboard !== "url"}
       placeholder={placeholder}
       placeholderTextColor="#a1a1aa"
-      className={multiline ? "min-h-24 rounded-lg bg-white px-4 py-3 text-base text-zinc-950" : "h-12 rounded-lg bg-white px-4 text-base text-zinc-950"}
+      editable={!disabled}
+      accessibilityState={{ disabled: !!disabled }}
+      className={cn(
+        multiline ? "min-h-24 rounded-lg bg-white px-4 py-3 text-base text-zinc-950" : "min-h-12 rounded-lg bg-white px-4 text-base text-zinc-950",
+        disabled && "bg-zinc-100 text-zinc-500"
+      )}
       style={{
         fontFamily: "PlusJakartaSans-Regular",
         borderWidth: 1,
@@ -281,11 +291,9 @@ const Page = ({
 }) => (
   <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
     <BackHeader title={title} onBack={onBack} />
-    <KeyboardAvoidingView className="flex-1" behavior="padding">
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
-        {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <KeyboardAwareScrollView keyboardDismissMode="interactive" bottomOffset={24} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+      {children}
+    </KeyboardAwareScrollView>
   </View>
 );
 
@@ -1270,7 +1278,7 @@ const ProfileSettingsScreen = ({
   return (
     <View className="flex-1" style={{ backgroundColor: TICKET_LIST_BACKGROUND }}>
       <BackHeader title={t("settings.title")} onBack={onBack} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         <Section title={t("settings.account")}>
           <Row label={t("settings.signIn")} hint={t("settings.signInHint")} onPress={() => setPage("signIn")} />
           <Row

@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SafeModal from "@/shared/components/modals/safe-modal";
 import TextComponent from "@/shared/components/text/text.component";
+import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
 
 export type TListSheetItem = {
   key: string;
@@ -38,16 +40,17 @@ const ListSheet = ({
   return (
     <SafeModal visible={!!items} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1" style={{ backgroundColor: "rgba(7,20,29,0.45)" }} onPress={onClose} accessibilityLabel="Close" />
-      <View className="h-[70%] rounded-t-3xl bg-white px-5 pt-4" style={{ paddingBottom: insets.bottom + 8 }}>
+      <ModalKeyboardAvoider className="max-h-[70%]">
+      <View className="shrink rounded-t-3xl bg-white px-5 pt-4" style={{ paddingBottom: insets.bottom + 8 }}>
         <TextComponent className="text-xl font-extrabold text-zinc-950">{title}</TextComponent>
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder="Search"
           placeholderTextColor="#9aa5b1"
-          className="mt-3 h-12 rounded-xl bg-[#f7f9fc] px-4 text-base text-black"
+          className="mt-3 min-h-12 rounded-xl bg-[#f7f9fc] px-4 text-base text-black"
         />
-        <ScrollView className="mt-2" keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} className="mt-2 shrink" keyboardShouldPersistTaps="handled">
           {shown.length === 0 && <TextComponent className="px-3 py-6 text-center text-sm text-zinc-500">Nothing matches that</TextComponent>}
           {shown.map((item, index) => (
             <React.Fragment key={item.key}>
@@ -83,6 +86,7 @@ const ListSheet = ({
           ))}
         </ScrollView>
       </View>
+      </ModalKeyboardAvoider>
     </SafeModal>
   );
 };

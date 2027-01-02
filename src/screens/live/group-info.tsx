@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useState } from "react";
 import { initialsOf } from "@/shared/utils/initials";
-import { ActivityIndicator, Alert, FlatList, Pressable, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -157,7 +158,7 @@ const GroupInfo = ({
         </TextComponent>
       </View>
       {!!data?.members.length && data.members.length > 8 && (
-        <View className="mx-4 mb-2 h-10 flex-row items-center rounded-xl bg-white px-3">
+        <View className="mx-4 mb-2 min-h-10 flex-row items-center rounded-xl bg-white px-3">
           <TextInput
             value={q}
             onChangeText={setQ}
@@ -190,6 +191,7 @@ const GroupInfo = ({
         <TextComponent className="flex-1 text-lg font-bold text-zinc-950">Group info</TextComponent>
       </View>
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={members}
         keyExtractor={(member) => member.userId}
         ListHeaderComponent={header}

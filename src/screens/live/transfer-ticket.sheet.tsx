@@ -5,9 +5,9 @@ import SafeModal from "@/shared/components/modals/safe-modal";
 import {
   ActivityIndicator,
   Pressable,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { WEB_APP_URL } from "@env";
 import TextComponent from "@/shared/components/text/text.component";
 import { onError, onSuccess } from "@/shared/components/status/toast";
@@ -16,6 +16,7 @@ import useUserStore from "@/shared/stores/user.store";
 import { TLiveUserTicket, useTransferRecipient, useTransferTicket } from "./live-api";
 import { parseRecipient } from "@/shared/utils/transfer-recipient";
 import CustomImage from "@/shared/components/images/custom-image/custom-image.component";
+import { useSheetPadding } from "@/shared/hooks/use-sheet-padding";
 
 const INK = "#0b1d2a";
 const BLUE = "#00b2ff";
@@ -35,6 +36,7 @@ const TransferTicketSheet = ({
   onClose: () => void;
   onSent: () => void;
 }) => {
+  const sheetPadding = useSheetPadding();
   const [input, setInput] = useState("");
   const transfer = useTransferTicket();
   const myEmail = useUserStore((state) => state.user?.email)?.toLowerCase();
@@ -106,7 +108,7 @@ const TransferTicketSheet = ({
         accessible={false}
       />
       <ModalKeyboardAvoider>
-        <View className="rounded-t-3xl bg-white px-5 pb-10 pt-5">
+        <View className="rounded-t-3xl bg-white px-5 pt-5" style={sheetPadding}>
           <TextComponent className="text-lg font-bold" style={{ color: INK }}>
             Transfer this ticket
           </TextComponent>
@@ -130,7 +132,7 @@ const TransferTicketSheet = ({
             autoFocus
             returnKeyType="send"
             onSubmitEditing={() => void send()}
-            className="mt-2 h-12 rounded-xl border border-zinc-200 px-4 text-base"
+            className="mt-2 min-h-12 rounded-xl border border-zinc-200 px-4 text-base"
             style={{ color: INK }}
           />
           {!!typedUsername && (isChecking || lookup.data) && (

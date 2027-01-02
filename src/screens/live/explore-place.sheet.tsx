@@ -2,12 +2,14 @@ import OverlayToast from "@/shared/components/status/toast/overlay-toast";
 import { BRAND } from "@/shared/utils/brand-colors";
 import React, { memo, useMemo, useState } from "react";
 import SafeModal from "@/shared/components/modals/safe-modal";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Path, Svg } from "react-native-svg";
 import TextComponent from "@/shared/components/text/text.component";
 import { TExplorePlace } from "@/shared/stores/explore-place.store";
 import { TLiveLocation } from "./live-api";
+import ModalKeyboardAvoider from "@/shared/components/modals/modal-keyboard-avoider";
 
 /**
  * Picks where Explore looks: everywhere, a country, or one of its cities.
@@ -128,9 +130,10 @@ const ExplorePlaceSheet = ({
         onPress={onClose}
         accessibilityLabel="Close"
       />
+      <ModalKeyboardAvoider className="max-h-[80%]">
       <SafeAreaView
         edges={["bottom"]}
-        className="max-h-[80%] rounded-t-3xl bg-white"
+        className="shrink rounded-t-3xl bg-white"
       >
         <View className="flex-shrink px-5">
           <View className="items-center pb-3 pt-3">
@@ -147,10 +150,11 @@ const ExplorePlaceSheet = ({
             onChangeText={setSearch}
             placeholder="Search a country or city"
             placeholderTextColor="#a1a1aa"
-            className="mb-1 h-11 rounded-full bg-zinc-100 px-4 text-base text-zinc-950"
+            className="mb-1 min-h-11 rounded-full bg-zinc-100 px-4 text-base text-zinc-950"
             style={{ fontFamily: "PlusJakartaSans-Regular" }}
           />
           <ScrollView
+            className="shrink"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -206,6 +210,7 @@ const ExplorePlaceSheet = ({
           </ScrollView>
         </View>
       </SafeAreaView>
+      </ModalKeyboardAvoider>
       <OverlayToast />
     </SafeModal>
   );

@@ -100,6 +100,7 @@ const WalletScreen = ({ onBack }: { onBack: () => void }) => {
     <View className="flex-1" style={{ backgroundColor: "#F7F8FB" }}>
       <BackHeader title="Wallet" onBack={onBack} />
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 18, paddingBottom: 48 }}
         refreshControl={
           <RefreshControl refreshing={balance.isRefetching} onRefresh={refresh} tintColor={BRAND.blue} />

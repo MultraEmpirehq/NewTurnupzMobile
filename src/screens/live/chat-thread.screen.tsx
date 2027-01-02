@@ -9,9 +9,9 @@ import {
   Alert,
   FlatList,
   Pressable,
-  TextInput,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Path, Svg } from "react-native-svg";
 import * as ImagePicker from "expo-image-picker";
@@ -40,6 +40,7 @@ import {
 } from "./live-api";
 import GroupInfo from "./group-info";
 import FriendsGroupInfo from "./friends-group-info";
+import { PlusIcon } from "@/shared/components/icons/plus-minus-icons";
 
 /**
  * One chat, in the redesign. An event's group chat pins your tickets and the
@@ -526,7 +527,7 @@ const ChatThreadScreen = ({
             </Pressable>
             {!!chat && (
               <Pressable onPress={options} accessibilityRole="button" accessibilityLabel="Chat options" hitSlop={10} className="size-9 items-center justify-center">
-                <TextComponent className="text-lg font-extrabold text-zinc-400">⋯</TextComponent>
+                <TextComponent allowFontScaling={false} className="text-lg font-extrabold text-zinc-400">⋯</TextComponent>
               </Pressable>
             )}
           </View>
@@ -596,6 +597,8 @@ const ChatThreadScreen = ({
             </View>
           ) : (
             <FlatList
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
               data={rows}
               inverted
               keyExtractor={(row) => row.id}
@@ -629,9 +632,9 @@ const ChatThreadScreen = ({
 
           {/* Composer */}
           {canPost && (
-            <View className="flex-row items-center gap-2 border-t bg-white px-3 py-2.5" style={{ borderColor: "#EEF0F4" }}>
+            <View className="flex-row items-end gap-2 border-t bg-white px-3 py-2.5" style={{ borderColor: "#EEF0F4" }}>
               <Pressable onPress={() => void sendPhoto()} disabled={sending} accessibilityRole="button" accessibilityLabel="Send a photo" className="size-10 items-center justify-center rounded-full" style={{ backgroundColor: BRAND.blueTint }}>
-                <TextComponent className="text-xl font-bold" style={{ color: BRAND.blueDeep }}>+</TextComponent>
+                <PlusIcon color={BRAND.blueDeep} />
               </Pressable>
               <TextInput
                 value={draft}

@@ -1,10 +1,10 @@
 import {
   // InputAccessoryView,
-  TextInput,
   TextInputProps,
   TouchableOpacity,
   View
 } from "react-native";
+import { TextInput } from "@/shared/components/text-input/text-input.component";
 import React, {
   forwardRef,
   memo,
@@ -54,7 +54,7 @@ const /* INPUT_ACCESSORY_VIEW_ID = "dismiss-keyboard-view", */
   PASSWORD_REVEAL_MS = 5000;
 
 const generateClassName = cva(
-  `flex-1 py-5 px-4 ${BG_COLOR} ${BORDER_COLOR} border rounded-md text-black placeholder:text-black/40 dark:text-white placeholder:dark:text-white/40`,
+  `flex-1 py-5 px-4 ${BG_COLOR} ${BORDER_COLOR} border rounded-md text-base text-black placeholder:text-black/40 dark:text-white placeholder:dark:text-white/40`,
   {
     variants: {
       hasLeftIcon: {
