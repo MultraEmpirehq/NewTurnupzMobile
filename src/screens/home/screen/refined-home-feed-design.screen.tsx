@@ -286,6 +286,18 @@ const PreviewBottomNav = ({
 /** The feed's background; the card's ticket notches are cut in it. */
 const FEED_BACKGROUND = TICKET_LIST_BACKGROUND;
 
+/** Each tab's background, so the strip behind the clock matches the page. */
+const TAB_TOP: Record<TBottomNavId, string> = {
+  home: BRAND.white,
+  search: TICKET_LIST_BACKGROUND,
+  tickets: TICKET_LIST_BACKGROUND,
+  messages: TICKET_LIST_BACKGROUND,
+  favorites: TICKET_LIST_BACKGROUND,
+  profile: TICKET_LIST_BACKGROUND
+};
+/** zinc-50: the event page and checkout. */
+const EVENT_TOP = "#fafafa";
+
 /** A feed event as a web-style ticket stub; the dots open its options. */
 const FeedCard = ({
   event,
@@ -531,9 +543,19 @@ const RefinedHomeFeedDesignScreen = () => {
       </ScreenActiveContext.Provider>
     ) : null;
 
+  // The strip behind the clock and signal takes the colour of the page under
+  // it, with light text on the organiser side's dark page.
+  const topColour = inOrganiserMode && !overlay
+    ? BRAND.ink
+    : liveBookingEvent || liveEventId
+      ? EVENT_TOP
+      : livePerformerId
+        ? TICKET_LIST_BACKGROUND
+        : TAB_TOP[activeTab];
+
   return (
-    <ContainerComponent isSafeAreaView className="bg-white" edges={["top"]}>
-      <StatusBar style="dark" />
+    <ContainerComponent isSafeAreaView edges={["top"]} style={{ backgroundColor: topColour }}>
+      <StatusBar style={topColour === BRAND.ink ? "light" : "dark"} />
       <View
         className="flex-1 w-full self-center bg-white"
         // Phone-width on tablets; phones use their full width.
